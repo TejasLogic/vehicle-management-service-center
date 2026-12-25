@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+<head th:replace="~{fragments/layout :: head('Vehicle Details')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="app-main">
+        <div th:replace="~{fragments/layout :: topbar}"></div>
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title" th:text="${vehicle.brand + ' ' + vehicle.model}">Vehicle</h1>
+                    <p class="page-subtitle"><span class="badge bg-dark me-2" th:text="${vehicle.registrationNumber}">KA01</span> Owner: <strong th:text="${vehicle.customer.user.fullName}">Owner</strong></p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a sec:authorize="!hasRole('MECHANIC')" th:href="@{/appointments/new}" class="btn btn-orange btn-sm"><i class="fa-solid fa-calendar-plus me-1"></i> Book Service</a>
+                    <a sec:authorize="!hasRole('MECHANIC')" th:href="@{/vehicles/{id}/edit(id=${vehicle.id})}" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-pen me-1"></i> Edit</a>
+                </div>
+            </div>
+            <div class="card mb-4">
+                <div class="card-header">Vehicle Specifications</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-6 col-md-3"><div class="small text-muted">Type</div><div class="fw-semibold" th:text="${vehicle.vehicleType.displayName}"></div></div>
+                        <div class="col-6 col-md-3"><div class="small text-muted">Fuel</div><div class="fw-semibold" th:text="${vehicle.fuelType.displayName}"></div></div>
+                        <div class="col-6 col-md-3"><div class="small text-muted">Year</div><div class="fw-semibold" th:text="${vehicle.manufacturingYear}"></div></div>
+                        <div class="col-6 col-md-3"><div class="small text-muted">Color</div><div class="fw-semibold" th:text="${vehicle.color} ?: '-'"></div></div>
+                        <div class="col-6 col-md-3"><div class="small text-muted">Current Mileage</div><div class="fw-semibold" th:text="${#numbers.formatInteger(vehicle.currentMileage, 1, 'COMMA') + ' km'}"></div></div>
+                        <div class="col-6 col-md-3"><div class="small text-muted">Chassis Number</div><div class="fw-semibold" th:text="${vehicle.chassisNumber} ?: '-'"></div></div>
+                        <div class="col-6 col-md-3"><div class="small text-muted">Owner Phone</div><div class="fw-semibold" th:text="${vehicle.customer.user.phone}"></div></div>
+                        <div class="col-6 col-md-3"><div class="small text-muted">Service Interval</div><div class="fw-semibold" th:text="${vehicle.serviceIntervalMonths + ' mo / ' + vehicle.serviceIntervalKm + ' km'}"></div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header">Complete Vehicle Service History</div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead><tr><th>Service ID</th><th>Date</th><th>Category</th><th>Mechanic</th><th>Stage</th><th>Cost</th><th>Actions</th></tr></thead>
+                        <tbody>
+                        <tr th:each="j : ${serviceHistory}">
+                            <td class="fw-bold" th:text="${j.serviceCode}"></td>
+                            <td th:text="${j.serviceStartDate}"></td>
+                            <td th:text="${j.serviceCategory.name}"></td>
+                            <td th:text="${j.assignedMechanic != null ? j.assignedMechanic.user.fullName : 'Unassigned'}"></td>
+                            <td><span class="badge" th:classappend="'bg-' + ${j.currentStage.badgeClass}" th:text="${j.currentStage.displayName}"></span></td>
+                            <td>₹<span th:text="${#numbers.formatDecimal(j.actualCost,1,'COMMA',2,'POINT')}"></span></td>
+                            <td><a th:href="@{/tracking(code=${j.serviceCode})}" class="btn btn-sm btn-outline-primary">Track</a> <a th:href="@{/services/{id}(id=${j.id})}" class="btn btn-sm btn-outline-secondary">Details</a></td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(serviceHistory)}"><td colspan="7" class="text-center text-muted py-4">No service history recorded for this vehicle yet.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

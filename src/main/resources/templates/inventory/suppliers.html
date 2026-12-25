@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Suppliers')}"></head>
+<body class="bg-parts-page">
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="app-main">
+        <div th:replace="~{fragments/layout :: topbar}"></div>
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <div class="page-header">
+                <h1 class="page-title">Spare Parts Suppliers</h1>
+                <a th:href="@{/inventory}" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-arrow-left me-1"></i> Back to Inventory</a>
+            </div>
+            <div class="row g-3">
+                <div class="col-lg-4">
+                    <div class="card"><div class="card-header">Add Supplier</div>
+                        <div class="card-body">
+                            <form th:action="@{/inventory/suppliers}" th:object="${supplierForm}" method="post">
+                                <div class="mb-2"><label class="form-label small fw-semibold">Supplier Name *</label><input type="text" th:field="*{name}" class="form-control" required></div>
+                                <div class="mb-2"><label class="form-label small fw-semibold">Contact Person</label><input type="text" th:field="*{contactPerson}" class="form-control"></div>
+                                <div class="mb-2"><label class="form-label small fw-semibold">Phone *</label><input type="text" th:field="*{phone}" class="form-control" required></div>
+                                <div class="mb-2"><label class="form-label small fw-semibold">Email</label><input type="email" th:field="*{email}" class="form-control"></div>
+                                <div class="mb-2"><label class="form-label small fw-semibold">GSTIN</label><input type="text" th:field="*{gstin}" class="form-control text-uppercase"></div>
+                                <div class="mb-3"><label class="form-label small fw-semibold">Address</label><input type="text" th:field="*{address}" class="form-control"></div>
+                                <button type="submit" class="btn btn-orange w-100">Save Supplier</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-8">
+                    <div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+                        <thead><tr><th>Supplier</th><th>Contact</th><th>GSTIN</th><th>Action</th></tr></thead>
+                        <tbody>
+                        <tr th:each="s : ${suppliers}">
+                            <td><strong th:text="${s.name}"></strong><br><span class="small text-muted" th:text="${s.address}"></span></td>
+                            <td class="small"><span th:text="${s.contactPerson}"></span><br><span th:text="${s.phone}"></span> · <span th:text="${s.email}"></span></td>
+                            <td class="small" th:text="${s.gstin} ?: '-'"></td>
+                            <td><form th:action="@{/inventory/suppliers/{id}/delete(id=${s.id})}" method="post" data-confirm="Delete supplier?"><button class="btn btn-sm btn-outline-danger"><i class="fa-regular fa-trash-can"></i></button></form></td>
+                        </tr>
+                        </tbody>
+                    </table></div></div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

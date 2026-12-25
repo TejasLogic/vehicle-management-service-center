@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+<head th:replace="~{fragments/layout :: head('Spare Parts & Inventory')}"></head>
+<body class="bg-parts-page">
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="app-main">
+        <div th:replace="~{fragments/layout :: topbar}"></div>
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <!-- SECTION 1: HERO BANNER WITH REAL SPARE PARTS BG IMAGE -->
+            <section class="hero-banner bg-parts hero-animated-glow reveal is-visible">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div>
+                        <h6>Workshop Supply &amp; Stock Control</h6>
+                        <h1>Spare Parts &amp; Inventory</h1>
+                        <p>Monitor live OEM stock levels, issue parts atomically to repair jobs, manage suppliers, and audit every movement.</p>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2" sec:authorize="hasRole('ADMIN')">
+                        <a th:href="@{/inventory/suppliers}" class="btn btn-light btn-sm px-3 fw-semibold"><i class="fa-solid fa-truck me-1"></i> Suppliers</a>
+                        <a th:href="@{/inventory/parts/new}" class="btn btn-orange btn-sm px-3"><i class="fa-solid fa-plus me-1"></i> Add Spare Part</a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 2: LIVE INVENTORY KPIs -->
+            <section class="section-block reveal delay-1">
+                <div class="row row-cols-2 row-cols-lg-4 g-3">
+                    <div class="col">
+                        <div class="kpi-card accent-navy">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div><h6>Total SKUs</h6><div class="kpi-value" th:text="${totalSkus}">0</div></div>
+                                <div class="kpi-icon navy"><i class="fa-solid fa-boxes-stacked"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="kpi-card accent-green">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div><h6>Healthy Stock</h6><div class="kpi-value text-success" th:text="${healthyStockCount}">0</div></div>
+                                <div class="kpi-icon green"><i class="fa-solid fa-circle-check"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="kpi-card accent-red">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div><h6>Low Stock Alerts</h6><div class="kpi-value text-danger" th:text="${lowStockCount}">0</div></div>
+                                <div class="kpi-icon red"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="kpi-card accent-orange">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div><h6>Stock Value (Sell)</h6><div class="kpi-value fs-4">₹<span th:text="${#numbers.formatDecimal(totalInventoryValue ?: 0,1,'COMMA',0,'POINT')}">0</span></div></div>
+                                <div class="kpi-icon orange"><i class="fa-solid fa-indian-rupee-sign"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 3: LOW STOCK WATCHLIST -->
+            <section class="section-block reveal delay-2" th:if="${!#lists.isEmpty(lowStockList)}">
+                <div class="section-header">
+                    <div>
+                        <h6 class="text-danger">Action Required</h6>
+                        <h2>Low Stock Watchlist (<span th:text="${lowStockCount}">0</span>)</h2>
+                    </div>
+                    <a th:href="@{/inventory(lowStock=true)}" class="btn btn-sm btn-outline-danger">View Low Stock Only</a>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6 col-xl-4" th:each="lp : ${lowStockList}">
+                        <div class="card p-3 border-danger-subtle bg-danger-subtle bg-opacity-10">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="badge bg-danger" th:text="${lp.availableQuantity + ' left'}">0</span>
+                                <span class="small text-muted fw-semibold" th:text="${lp.partCode}">SKU</span>
+                            </div>
+                            <h2 class="fs-6 mb-1" th:text="${lp.name}">Part Name</h2>
+                            <div class="small text-muted">Minimum threshold: <strong th:text="${lp.minStockLevel}">5</strong> units</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 4: FILTER & CATALOG TABLE -->
+            <section class="section-block">
+                <div class="section-header">
+                    <div>
+                        <h6>Parts Catalog</h6>
+                        <h2>Spare Parts Stock Directory</h2>
+                    </div>
+                    <span class="badge bg-light text-dark border px-3 py-2"><i class="fa-solid fa-cubes text-warning me-1"></i> <span th:text="${totalUnits}">0</span> total units on shelf</span>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-body py-3">
+                        <form th:action="@{/inventory}" method="get" class="row g-2 align-items-center">
+                            <div class="col-md-4"><input type="text" name="search" th:value="${search}" class="form-control" placeholder="Search part name, SKU, or manufacturer"></div>
+                            <div class="col-md-3">
+                                <select name="category" class="form-select">
+                                    <option value="">All Categories</option>
+                                    <option th:each="c : ${categories}" th:value="${c}" th:text="${c}" th:selected="${selectedCategory == c}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <div class="form-check mb-0">
+                                    <input class="form-check-input" type="checkbox" name="lowStock" value="true" id="lowStock" th:checked="${lowStockOnly}">
+                                    <label class="form-check-label small fw-semibold" for="lowStock">Low Stock</label>
+                                </div>
+                            </div>
+                            <div class="col-md-3 d-flex gap-2">
+                                <button type="submit" class="btn btn-navy flex-grow-1 text-nowrap">Filter</button>
+                                <a th:href="@{/inventory}" class="btn btn-outline-secondary text-nowrap">Reset</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead><tr><th>Code</th><th>Part Name</th><th>Category</th><th>Supplier</th><th>Buy / Sell (₹)</th><th>Stock Level</th><th sec:authorize="hasRole('ADMIN')" class="text-end">Actions</th></tr></thead>
+                            <tbody>
+                            <tr th:each="p : ${parts.content}" th:classappend="${p.lowStock} ? 'row-low-stock'">
+                                <td class="fw-semibold text-nowrap" th:text="${p.partCode}"></td>
+                                <td><strong th:text="${p.name}"></strong><div class="small text-muted" th:text="${p.manufacturer} ?: ''"></div></td>
+                                <td><span class="badge bg-light text-dark border text-nowrap" th:text="${p.category}"></span></td>
+                                <td class="small" th:text="${p.supplier != null ? p.supplier.name : '-'}"></td>
+                                <td class="small text-nowrap">₹<span th:text="${p.purchasePrice}"></span> / <strong>₹<span th:text="${p.sellingPrice}"></span></strong></td>
+                                <td class="text-nowrap" style="min-width:130px;">
+                                    <span class="badge mb-1" th:classappend="${p.lowStock} ? 'bg-danger' : 'bg-success'" th:text="${p.availableQuantity + ' units'}"></span>
+                                    <div class="progress" style="height:5px;">
+                                        <div class="progress-bar" th:classappend="${p.lowStock} ? 'bg-danger' : 'bg-success'"
+                                             th:style="'width:' + ${T(java.lang.Math).min(100, (p.availableQuantity * 100) / T(java.lang.Math).max(1, p.minStockLevel * 3))} + '%'"></div>
+                                    </div>
+                                    <div class="small text-muted">Min: <span th:text="${p.minStockLevel}"></span></div>
+                                </td>
+                                <td sec:authorize="hasRole('ADMIN')" class="text-end text-nowrap">
+                                    <button type="button" class="btn btn-sm btn-outline-success" data-bs-toggle="modal" th:data-bs-target="'#stockModal' + ${p.id}" title="Adjust / Purchase Stock"><i class="fa-solid fa-boxes-packing"></i></button>
+                                    <a th:href="@{/inventory/parts/{id}/edit(id=${p.id})}" class="btn btn-sm btn-outline-secondary" title="Edit Part"><i class="fa-regular fa-pen-to-square"></i></a>
+                                    <form th:action="@{/inventory/parts/{id}/delete(id=${p.id})}" method="post" class="d-inline" data-confirm="Delete this spare part?">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Part"><i class="fa-regular fa-trash-can"></i></button>
+                                    </form>
+                                    <!-- Stock Adjustment Modal -->
+                                    <div class="modal fade text-start" th:id="'stockModal' + ${p.id}" tabindex="-1">
+                                        <div class="modal-dialog"><div class="modal-content">
+                                            <form th:action="@{/inventory/parts/{id}/stock(id=${p.id})}" method="post">
+                                                <div class="modal-header"><div><h6>Stock Movement</h6><h2 class="modal-title fs-5" th:text="${p.name}">Stock</h2></div><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                                                <div class="modal-body">
+                                                    <div class="mb-2"><label class="form-label small fw-semibold">Transaction Type</label><select name="type" class="form-select"><option value="PURCHASE">Stock Purchase (+)</option><option value="SERVICE_RETURN">Return from Service (+)</option><option value="SERVICE_ISSUE">Issue Out (-)</option><option value="ADJUSTMENT">Manual Adjustment (+/-)</option></select></div>
+                                                    <div class="mb-2"><label class="form-label small fw-semibold">Quantity</label><input type="number" name="quantity" class="form-control" value="1" required></div>
+                                                    <div class="mb-2"><label class="form-label small fw-semibold">Unit Price (₹)</label><input type="number" step="0.01" name="unitPrice" class="form-control" th:value="${p.purchasePrice}"></div>
+                                                    <div class="mb-2"><label class="form-label small fw-semibold">Reference / PO #</label><input type="text" name="referenceCode" class="form-control" placeholder="PO-2026-..."></div>
+                                                    <div class="mb-2"><label class="form-label small fw-semibold">Remarks</label><input type="text" name="remarks" class="form-control"></div>
+                                                </div>
+                                                <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button><button type="submit" class="btn btn-orange">Apply Update</button></div>
+                                            </form>
+                                        </div></div>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${parts.totalElements == 0}"><td colspan="7" class="empty-state"><i class="fa-solid fa-boxes-stacked"></i><p class="mb-0">No spare parts found.</p></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 5: INVENTORY TRANSACTION LEDGER -->
+            <section class="section-block">
+                <div class="section-header">
+                    <div>
+                        <h6>Audit Trail</h6>
+                        <h2>Recent Inventory Transactions</h2>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover mb-0">
+                            <thead><tr><th>Date</th><th>Part</th><th>Type</th><th>Qty Change</th><th>Stock After</th><th>Ref</th><th>Remarks</th></tr></thead>
+                            <tbody>
+                            <tr th:each="tx : ${transactions}">
+                                <td class="small text-nowrap" th:text="${#temporals.format(tx.transactionDate, 'dd MMM HH:mm')}"></td>
+                                <td class="small fw-semibold" th:text="${tx.sparePart.name}"></td>
+                                <td><span class="badge" th:classappend="'bg-' + ${tx.transactionType.badgeClass}" th:text="${tx.transactionType.displayName}"></span></td>
+                                <td class="fw-bold" th:classappend="${tx.quantityChange > 0} ? 'text-success' : 'text-danger'" th:text="${tx.quantityChange > 0 ? '+' + tx.quantityChange : tx.quantityChange}"></td>
+                                <td th:text="${tx.stockAfter}"></td>
+                                <td class="small" th:text="${tx.referenceCode} ?: '-'"></td>
+                                <td class="small text-muted" th:text="${tx.remarks}"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

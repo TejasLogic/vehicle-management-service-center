@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+<head th:replace="~{fragments/layout :: head('Vehicles')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="app-main">
+        <div th:replace="~{fragments/layout :: topbar}"></div>
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <div class="page-header">
+                <div><h1 class="page-title">Vehicles</h1><p class="page-subtitle">Registered vehicles and service history</p></div>
+                <a sec:authorize="!hasRole('MECHANIC')" th:href="@{/vehicles/new}" class="btn btn-orange"><i class="fa-solid fa-plus me-1"></i> Register Vehicle</a>
+            </div>
+            <div class="card mb-3">
+                <div class="card-body py-3">
+                    <form th:action="@{/vehicles}" method="get" class="row g-2">
+                        <div class="col-md-9"><input type="text" name="search" th:value="${search}" class="form-control" placeholder="Search by registration number, brand, model, or owner name"></div>
+                        <div class="col-md-3 d-flex gap-2"><button type="submit" class="btn btn-navy flex-grow-1">Search</button><a th:href="@{/vehicles}" class="btn btn-outline-secondary">Reset</a></div>
+                    </form>
+                </div>
+            </div>
+            <div class="card">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead><tr><th>Reg. Number</th><th>Vehicle</th><th>Owner</th><th>Type / Fuel</th><th>Mileage</th><th>Actions</th></tr></thead>
+                        <tbody>
+                        <tr th:each="v : ${vehicles.content}">
+                            <td><a th:href="@{/vehicles/{id}(id=${v.id})}" class="fw-bold text-decoration-none badge bg-dark fs-6" th:text="${v.registrationNumber}">KA01</a></td>
+                            <td><div class="fw-semibold" th:text="${v.brand + ' ' + v.model}">Model</div><div class="small text-muted" th:text="${v.manufacturingYear + (v.color != null ? ' · ' + v.color : '')}">Year</div></td>
+                            <td th:text="${v.customer.user.fullName}">Owner</td>
+                            <td class="small"><span th:text="${v.vehicleType.displayName}">SUV</span><br><span class="text-muted" th:text="${v.fuelType.displayName}">Petrol</span></td>
+                            <td th:text="${#numbers.formatInteger(v.currentMileage, 1, 'COMMA') + ' km'}">0 km</td>
+                            <td>
+                                <a th:href="@{/vehicles/{id}(id=${v.id})}" class="btn btn-sm btn-outline-primary"><i class="fa-regular fa-eye"></i></a>
+                                <a sec:authorize="!hasRole('MECHANIC')" th:href="@{/vehicles/{id}/edit(id=${v.id})}" class="btn btn-sm btn-outline-secondary"><i class="fa-regular fa-pen-to-square"></i></a>
+                                <form sec:authorize="!hasRole('MECHANIC')" th:action="@{/vehicles/{id}/delete(id=${v.id})}" method="post" class="d-inline" data-confirm="Remove this vehicle?">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fa-regular fa-trash-can"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                        <tr th:if="${vehicles.totalElements == 0}"><td colspan="6" class="empty-state"><i class="fa-solid fa-car"></i><p class="mb-0">No vehicles registered yet.</p></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

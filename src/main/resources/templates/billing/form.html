@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Generate GST Invoice')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="app-main">
+        <div th:replace="~{fragments/layout :: topbar}"></div>
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <div class="page-header">
+                <h1 class="page-title">Generate Tax Invoice</h1>
+                <a th:href="@{/invoices}" class="btn btn-outline-secondary btn-sm">Back</a>
+            </div>
+            <div class="card"><div class="card-body p-4">
+                <div th:if="${#lists.isEmpty(jobs)}" class="alert alert-info">All service jobs already have invoices generated.</div>
+                <form th:action="@{/invoices}" th:object="${form}" method="post" th:if="${!#lists.isEmpty(jobs)}">
+                    <div class="row g-3">
+                        <div class="col-md-12">
+                            <label class="form-label fw-semibold small">Select Service Job *</label>
+                            <select th:field="*{serviceJobId}" class="form-select" required>
+                                <option value="">-- Choose Unbilled Service Job --</option>
+                                <option th:each="j : ${jobs}" th:value="${j.id}" th:text="${j.serviceCode + ' | ' + j.vehicle.displayName + ' | ' + j.customer.user.fullName + ' (Stage: ' + j.currentStage.displayName + ')'}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-4"><label class="form-label fw-semibold small">Labor Charges (₹) *</label><input type="number" step="0.01" th:field="*{laborCharges}" class="form-control" required></div>
+                        <div class="col-md-4"><label class="form-label fw-semibold small">Additional Charges (₹)</label><input type="number" step="0.01" th:field="*{additionalCharges}" class="form-control"></div>
+                        <div class="col-md-4"><label class="form-label fw-semibold small">Discount (₹)</label><input type="number" step="0.01" th:field="*{discount}" class="form-control"></div>
+                        <div class="col-md-4"><label class="form-label fw-semibold small">GST Rate (%) *</label><input type="number" step="0.01" th:field="*{gstRate}" class="form-control" required></div>
+                        <div class="col-md-4"><label class="form-label fw-semibold small">Due Date</label><input type="date" th:field="*{dueDate}" class="form-control"></div>
+                        <div class="col-md-4"><label class="form-label fw-semibold small">Customer GSTIN (optional)</label><input type="text" th:field="*{customerGstin}" class="form-control text-uppercase"></div>
+                        <div class="col-12"><label class="form-label fw-semibold small">Invoice Notes / Warranty Terms</label><textarea th:field="*{notes}" rows="2" class="form-control" placeholder="30-day warranty on workmanship and replaced parts."></textarea></div>
+                        <div class="col-12" th:if="${partsTotal != null}">
+                            <div class="alert alert-light border small mb-0">Spare parts linked to selected service job (<strong>₹<span th:text="${partsTotal}">0</span></strong>) will be automatically added and calculated with GST.</div>
+                        </div>
+                    </div>
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-orange px-4"><i class="fa-solid fa-file-invoice-dollar me-1"></i> Generate Invoice</button>
+                        <a th:href="@{/invoices}" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div></div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

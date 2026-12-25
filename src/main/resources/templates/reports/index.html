@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Reports & Analytics')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="app-main">
+        <div th:replace="~{fragments/layout :: topbar}"></div>
+        <main class="app-content">
+            <div class="page-header">
+                <div><h1 class="page-title">Reports & Analytics</h1><p class="page-subtitle">Filter business data by date range and export to CSV</p></div>
+                <a th:href="@{/reports/export(type=${reportType},period=${period},start=${startDate},end=${endDate},categoryId=${categoryId})}" class="btn btn-orange">
+                    <i class="fa-solid fa-file-csv me-1"></i> Export CSV
+                </a>
+            </div>
+
+            <!-- Tabs -->
+            <ul class="nav nav-pills flex-wrap gap-1 mb-3">
+                <li class="nav-item"><a class="nav-link" th:classappend="${reportType == 'revenue'} ? 'active bg-dark'" th:href="@{/reports(type='revenue')}">Revenue</a></li>
+                <li class="nav-item"><a class="nav-link" th:classappend="${reportType == 'pending-payments'} ? 'active bg-dark'" th:href="@{/reports(type='pending-payments')}">Pending Payments</a></li>
+                <li class="nav-item"><a class="nav-link" th:classappend="${reportType == 'services'} ? 'active bg-dark'" th:href="@{/reports(type='services')}">Services</a></li>
+                <li class="nav-item"><a class="nav-link" th:classappend="${reportType == 'appointments'} ? 'active bg-dark'" th:href="@{/reports(type='appointments')}">Appointments</a></li>
+                <li class="nav-item"><a class="nav-link" th:classappend="${reportType == 'mechanics'} ? 'active bg-dark'" th:href="@{/reports(type='mechanics')}">Mechanic Performance</a></li>
+                <li class="nav-item"><a class="nav-link" th:classappend="${reportType == 'inventory'} ? 'active bg-dark'" th:href="@{/reports(type='inventory')}">Inventory</a></li>
+                <li class="nav-item"><a class="nav-link" th:classappend="${reportType == 'customers'} ? 'active bg-dark'" th:href="@{/reports(type='customers')}">Customers</a></li>
+                <li class="nav-item"><a class="nav-link" th:classappend="${reportType == 'vehicles'} ? 'active bg-dark'" th:href="@{/reports(type='vehicles')}">Vehicles</a></li>
+            </ul>
+
+            <!-- Filter Bar -->
+            <div class="card mb-3" th:if="${reportType == 'revenue' or reportType == 'appointments' or reportType == 'services'}">
+                <div class="card-body py-3">
+                    <form th:action="@{/reports}" method="get" class="row g-2 align-items-end">
+                        <input type="hidden" name="type" th:value="${reportType}">
+                        <div class="col-md-2" th:if="${reportType == 'revenue'}"><label class="form-label small fw-semibold">Preset</label><select name="period" class="form-select"><option value="daily" th:selected="${period == 'daily'}">Daily</option><option value="weekly" th:selected="${period == 'weekly'}">Weekly</option><option value="monthly" th:selected="${period == 'monthly'}">Monthly</option><option value="yearly" th:selected="${period == 'yearly'}">Yearly</option></select></div>
+                        <div class="col-md-3"><label class="form-label small fw-semibold">Start Date</label><input type="date" name="start" th:value="${startDate}" class="form-control"></div>
+                        <div class="col-md-3"><label class="form-label small fw-semibold">End Date</label><input type="date" name="end" th:value="${endDate}" class="form-control"></div>
+                        <div class="col-md-2" th:if="${reportType == 'services'}"><label class="form-label small fw-semibold">Category</label><select name="categoryId" class="form-select"><option value="">All</option><option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}" th:selected="${categoryId == c.id}"></option></select></div>
+                        <div class="col-md-2"><button type="submit" class="btn btn-navy w-100">Apply Filter</button></div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Revenue Report -->
+            <div th:if="${reportType == 'revenue' and revenue != null}">
+                <div class="row g-3 mb-3">
+                    <div class="col-6 col-md-3"><div class="kpi-card"><div class="kpi-label">Total Billed</div><div class="kpi-value fs-4">₹<span th:text="${#numbers.formatDecimal(revenue['totalBilled'],1,'COMMA',2,'POINT')}">0</span></div></div></div>
+                    <div class="col-6 col-md-3"><div class="kpi-card"><div class="kpi-label">Collected</div><div class="kpi-value fs-4 text-success">₹<span th:text="${#numbers.formatDecimal(revenue['totalCollected'],1,'COMMA',2,'POINT')}">0</span></div></div></div>
+                    <div class="col-6 col-md-3"><div class="kpi-card"><div class="kpi-label">GST Billed</div><div class="kpi-value fs-4 text-primary">₹<span th:text="${#numbers.formatDecimal(revenue['totalGst'],1,'COMMA',2,'POINT')}">0</span></div></div></div>
+                    <div class="col-6 col-md-3"><div class="kpi-card"><div class="kpi-label">Pending</div><div class="kpi-value fs-4 text-danger">₹<span th:text="${#numbers.formatDecimal(revenue['totalPending'],1,'COMMA',2,'POINT')}">0</span></div></div></div>
+                </div>
+                <div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+                    <thead><tr><th>Invoice #</th><th>Date</th><th>Customer</th><th>Vehicle</th><th>Subtotal</th><th>GST</th><th>Grand Total</th><th>Paid</th><th>Status</th></tr></thead>
+                    <tbody><tr th:each="i : ${revenue['invoices']}"><td class="fw-bold" th:text="${i.invoiceNumber}"></td><td th:text="${i.invoiceDate}"></td><td th:text="${i.customer.user.fullName}"></td><td th:text="${i.vehicle.registrationNumber}"></td><td>₹<span th:text="${i.subtotal}"></span></td><td>₹<span th:text="${i.gstAmount}"></span></td><td class="fw-bold">₹<span th:text="${i.grandTotal}"></span></td><td>₹<span th:text="${i.paidAmount}"></span></td><td><span class="badge" th:classappend="'bg-' + ${i.paymentStatus.badgeClass}" th:text="${i.paymentStatus.displayName}"></span></td></tr></tbody>
+                </table></div></div>
+            </div>
+
+            <!-- Pending Payments -->
+            <div class="card" th:if="${reportType == 'pending-payments'}"><div class="table-responsive"><table class="table table-hover mb-0">
+                <thead><tr><th>Invoice #</th><th>Customer</th><th>Vehicle</th><th>Invoice Date</th><th>Grand Total</th><th>Paid</th><th>Balance Due</th><th>Status</th></tr></thead>
+                <tbody><tr th:each="i : ${pendingInvoices}"><td><a th:href="@{/invoices/{id}(id=${i.id})}" class="fw-bold text-decoration-none" th:text="${i.invoiceNumber}"></a></td><td th:text="${i.customer.user.fullName}"></td><td th:text="${i.vehicle.registrationNumber}"></td><td th:text="${i.invoiceDate}"></td><td>₹<span th:text="${i.grandTotal}"></span></td><td>₹<span th:text="${i.paidAmount}"></span></td><td class="text-danger fw-bold">₹<span th:text="${i.balanceDue}"></span></td><td><span class="badge" th:classappend="'bg-' + ${i.paymentStatus.badgeClass}" th:text="${i.paymentStatus.displayName}"></span></td></tr></tbody>
+            </table></div></div>
+
+            <!-- Services Report -->
+            <div class="card" th:if="${reportType == 'services'}"><div class="table-responsive"><table class="table table-hover mb-0">
+                <thead><tr><th>Service ID</th><th>Vehicle</th><th>Category</th><th>Mechanic</th><th>Stage</th><th>Start</th><th>Completed</th><th>Cost</th></tr></thead>
+                <tbody><tr th:each="j : ${services}"><td class="fw-bold" th:text="${j.serviceCode}"></td><td th:text="${j.vehicle.registrationNumber}"></td><td th:text="${j.serviceCategory.name}"></td><td th:text="${j.assignedMechanic != null ? j.assignedMechanic.user.fullName : '-'}"></td><td><span class="badge" th:classappend="'bg-' + ${j.currentStage.badgeClass}" th:text="${j.currentStage.displayName}"></span></td><td th:text="${j.serviceStartDate}"></td><td th:text="${j.actualCompletionDate} ?: '-'"></td><td>₹<span th:text="${j.actualCost}"></span></td></tr></tbody>
+            </table></div></div>
+
+            <!-- Appointments Report -->
+            <div class="card" th:if="${reportType == 'appointments'}"><div class="table-responsive"><table class="table table-hover mb-0">
+                <thead><tr><th>Code</th><th>Customer</th><th>Vehicle</th><th>Service</th><th>Date</th><th>Slot</th><th>Status</th></tr></thead>
+                <tbody><tr th:each="a : ${appointments}"><td class="fw-bold" th:text="${a.appointmentCode}"></td><td th:text="${a.customer.user.fullName}"></td><td th:text="${a.vehicle.registrationNumber}"></td><td th:text="${a.serviceCategory.name}"></td><td th:text="${a.appointmentDate}"></td><td th:text="${a.timeSlot}"></td><td><span class="badge" th:classappend="'bg-' + ${a.status.badgeClass}" th:text="${a.status.displayName}"></span></td></tr></tbody>
+            </table></div></div>
+
+            <!-- Mechanics Report -->
+            <div class="card" th:if="${reportType == 'mechanics'}"><div class="table-responsive"><table class="table table-hover mb-0">
+                <thead><tr><th>Code</th><th>Name</th><th>Specialization</th><th>Exp</th><th>Total Jobs</th><th>Active</th><th>Completed</th></tr></thead>
+                <tbody><tr th:each="m : ${mechanics}"><td th:text="${m.mechanic.mechanicCode}"></td><td class="fw-semibold" th:text="${m.mechanic.user.fullName}"></td><td th:text="${m.mechanic.specialization}"></td><td th:text="${m.mechanic.experienceYears + ' yrs'}"></td><td th:text="${m.totalJobs}"></td><td class="text-warning fw-bold" th:text="${m.activeJobs}"></td><td class="text-success fw-bold" th:text="${m.completedJobs}"></td></tr></tbody>
+            </table></div></div>
+
+            <!-- Inventory Report -->
+            <div class="card" th:if="${reportType == 'inventory'}"><div class="table-responsive"><table class="table table-hover mb-0">
+                <thead><tr><th>Code</th><th>Part Name</th><th>Category</th><th>Buy (₹)</th><th>Sell (₹)</th><th>Qty</th><th>Min</th><th>Status</th></tr></thead>
+                <tbody><tr th:each="p : ${parts}"><td th:text="${p.partCode}"></td><td class="fw-semibold" th:text="${p.name}"></td><td th:text="${p.category}"></td><td>₹<span th:text="${p.purchasePrice}"></span></td><td>₹<span th:text="${p.sellingPrice}"></span></td><td th:text="${p.availableQuantity}"></td><td th:text="${p.minStockLevel}"></td><td><span class="badge" th:classappend="${p.lowStock} ? 'bg-danger' : 'bg-success'" th:text="${p.lowStock ? 'Low Stock' : 'In Stock'}"></span></td></tr></tbody>
+            </table></div></div>
+
+            <!-- Customers Report -->
+            <div class="card" th:if="${reportType == 'customers'}"><div class="table-responsive"><table class="table table-hover mb-0">
+                <thead><tr><th>Code</th><th>Name</th><th>Email</th><th>Phone</th><th>City</th><th>Joined</th><th>Status</th></tr></thead>
+                <tbody><tr th:each="c : ${customers}"><td th:text="${c.customerCode}"></td><td class="fw-semibold" th:text="${c.user.fullName}"></td><td th:text="${c.user.email}"></td><td th:text="${c.user.phone}"></td><td th:text="${c.city} ?: '-'"></td><td th:text="${c.registrationDate}"></td><td th:text="${c.user.status.displayName}"></td></tr></tbody>
+            </table></div></div>
+
+            <!-- Vehicles Report -->
+            <div class="card" th:if="${reportType == 'vehicles'}"><div class="table-responsive"><table class="table table-hover mb-0">
+                <thead><tr><th>Reg #</th><th>Owner</th><th>Brand & Model</th><th>Year</th><th>Type</th><th>Fuel</th><th>Mileage</th></tr></thead>
+                <tbody><tr th:each="v : ${vehicles}"><td class="fw-bold" th:text="${v.registrationNumber}"></td><td th:text="${v.customer.user.fullName}"></td><td th:text="${v.brand + ' ' + v.model}"></td><td th:text="${v.manufacturingYear}"></td><td th:text="${v.vehicleType.displayName}"></td><td th:text="${v.fuelType.displayName}"></td><td th:text="${v.currentMileage + ' km'}"></td></tr></tbody>
+            </table></div></div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('My Profile')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="app-main">
+        <div th:replace="~{fragments/layout :: topbar}"></div>
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <div class="page-header">
+                <div><h1 class="page-title">My Profile</h1><p class="page-subtitle"><span th:text="${user.email}"></span> · <span class="badge bg-warning text-dark" th:text="${user.role.name.displayName}"></span></p></div>
+            </div>
+            <div class="row g-3">
+                <div class="col-lg-7">
+                    <div class="card"><div class="card-header">Personal Details</div>
+                        <div class="card-body">
+                            <form th:action="@{/profile/update}" th:object="${profileForm}" method="post">
+                                <div class="row g-3">
+                                    <div class="col-md-6"><label class="form-label small fw-semibold">Full Name *</label><input type="text" th:field="*{fullName}" class="form-control" required></div>
+                                    <div class="col-md-6"><label class="form-label small fw-semibold">Phone *</label><input type="text" th:field="*{phone}" class="form-control" required></div>
+                                    <div class="col-12" th:if="${customer != null or mechanic != null}"><label class="form-label small fw-semibold">Address</label><input type="text" th:field="*{address}" class="form-control"></div>
+                                    <div class="col-md-4" th:if="${customer != null}"><label class="form-label small fw-semibold">City</label><input type="text" th:field="*{city}" class="form-control"></div>
+                                    <div class="col-md-4" th:if="${customer != null}"><label class="form-label small fw-semibold">State</label><input type="text" th:field="*{state}" class="form-control"></div>
+                                    <div class="col-md-4" th:if="${customer != null}"><label class="form-label small fw-semibold">Pincode</label><input type="text" th:field="*{pincode}" class="form-control"></div>
+                                </div>
+                                <button type="submit" class="btn btn-orange mt-3"><i class="fa-solid fa-floppy-disk me-1"></i> Update Profile</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-5">
+                    <div class="card"><div class="card-header">Change Password</div>
+                        <div class="card-body">
+                            <form th:action="@{/profile/password}" th:object="${passwordForm}" method="post">
+                                <div class="mb-2"><label class="form-label small fw-semibold">Current Password *</label><input type="password" th:field="*{currentPassword}" class="form-control" required></div>
+                                <div class="mb-2"><label class="form-label small fw-semibold">New Password * (min 6 chars)</label><input type="password" th:field="*{newPassword}" class="form-control" required></div>
+                                <div class="mb-3"><label class="form-label small fw-semibold">Confirm New Password *</label><input type="password" th:field="*{confirmPassword}" class="form-control" required></div>
+                                <button type="submit" class="btn btn-navy w-100"><i class="fa-solid fa-key me-1"></i> Update Password</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

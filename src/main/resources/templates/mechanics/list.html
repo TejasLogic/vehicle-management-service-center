@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Mechanics')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="app-main">
+        <div th:replace="~{fragments/layout :: topbar}"></div>
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <div class="page-header">
+                <div><h1 class="page-title">Mechanic Management</h1><p class="page-subtitle">Track specialization, availability, salary, and job workload</p></div>
+                <a th:href="@{/mechanics/new}" class="btn btn-orange"><i class="fa-solid fa-plus me-1"></i> Add Mechanic</a>
+            </div>
+            <div class="card">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead><tr><th>Code</th><th>Name & Contact</th><th>Specialization</th><th>Exp</th><th>Workload (Active/Done/Total)</th><th>Salary</th><th>Availability</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody>
+                        <tr th:each="w : ${workloads}">
+                            <td class="fw-semibold" th:text="${w.mechanic.mechanicCode}"></td>
+                            <td><a th:href="@{/mechanics/{id}(id=${w.mechanic.id})}" class="fw-semibold text-decoration-none" th:text="${w.mechanic.user.fullName}"></a><br><span class="small text-muted" th:text="${w.mechanic.user.phone}"></span></td>
+                            <td th:text="${w.mechanic.specialization}"></td>
+                            <td th:text="${w.mechanic.experienceYears + ' yrs'}"></td>
+                            <td><span class="badge bg-warning text-dark" th:text="${w.activeJobs + ' Active'}"></span> <span class="badge bg-success" th:text="${w.completedJobs + ' Done'}"></span> <span class="small text-muted" th:text="'(' + ${w.totalJobs} + ')'"></span></td>
+                            <td class="fw-semibold">₹<span th:text="${#numbers.formatDecimal(w.mechanic.salary,1,'COMMA',0,'POINT')}"></span></td>
+                            <td><span class="badge" th:classappend="'bg-' + ${w.mechanic.availabilityStatus.badgeClass}" th:text="${w.mechanic.availabilityStatus.displayName}"></span></td>
+                            <td><span class="badge" th:classappend="${w.mechanic.user.status.name() == 'ACTIVE'} ? 'bg-success' : 'bg-secondary'" th:text="${w.mechanic.user.status.displayName}"></span></td>
+                            <td>
+                                <a th:href="@{/mechanics/{id}/edit(id=${w.mechanic.id})}" class="btn btn-sm btn-outline-secondary"><i class="fa-regular fa-pen-to-square"></i></a>
+                                <form th:action="@{/mechanics/{id}/status(id=${w.mechanic.id})}" method="post" class="d-inline">
+                                    <input type="hidden" name="status" th:value="${w.mechanic.user.status.name() == 'ACTIVE'} ? 'INACTIVE' : 'ACTIVE'">
+                                    <button type="submit" class="btn btn-sm btn-outline-warning" title="Toggle Active/Inactive"><i class="fa-solid fa-power-off"></i></button>
+                                </form>
+                                <form th:action="@{/mechanics/{id}/delete(id=${w.mechanic.id})}" method="post" class="d-inline" data-confirm="Delete this mechanic?">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fa-regular fa-trash-can"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

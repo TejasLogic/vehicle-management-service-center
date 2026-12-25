@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Mechanic Details')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="app-main">
+        <div th:replace="~{fragments/layout :: topbar}"></div>
+        <main class="app-content">
+            <div class="page-header">
+                <div><h1 class="page-title" th:text="${mechanic.user.fullName}">Mechanic</h1><p class="page-subtitle"><span th:text="${mechanic.mechanicCode}"></span> · <span th:text="${mechanic.specialization}"></span></p></div>
+                <a th:href="@{/mechanics/{id}/edit(id=${mechanic.id})}" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-pen me-1"></i> Edit</a>
+            </div>
+            <div class="card mb-4"><div class="card-body"><div class="row g-3">
+                <div class="col-md-3"><div class="small text-muted">Email</div><div class="fw-semibold" th:text="${mechanic.user.email}"></div></div>
+                <div class="col-md-3"><div class="small text-muted">Phone</div><div class="fw-semibold" th:text="${mechanic.user.phone}"></div></div>
+                <div class="col-md-3"><div class="small text-muted">Experience</div><div class="fw-semibold" th:text="${mechanic.experienceYears + ' yrs'}"></div></div>
+                <div class="col-md-3"><div class="small text-muted">Salary (Admin Only)</div><div class="fw-semibold">₹<span th:text="${#numbers.formatDecimal(mechanic.salary,1,'COMMA',2,'POINT')}"></span></div></div>
+            </div></div></div>
+            <div class="card"><div class="card-header">Assigned Jobs</div>
+                <div class="table-responsive"><table class="table mb-0"><thead><tr><th>Job #</th><th>Vehicle</th><th>Service</th><th>Stage</th><th>Start</th></tr></thead><tbody>
+                <tr th:each="j : ${jobs}"><td><a th:href="@{/services/{id}(id=${j.id})}" th:text="${j.serviceCode}"></a></td><td th:text="${j.vehicle.displayName}"></td><td th:text="${j.serviceCategory.name}"></td><td><span class="badge" th:classappend="'bg-' + ${j.currentStage.badgeClass}" th:text="${j.currentStage.displayName}"></span></td><td th:text="${j.serviceStartDate}"></td></tr>
+                <tr th:if="${#lists.isEmpty(jobs)}"><td colspan="5" class="text-center text-muted py-4">No jobs assigned yet.</td></tr>
+                </tbody></table></div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+<head th:replace="~{fragments/layout :: head(${editMode} ? 'Edit Vehicle' : 'Register Vehicle')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="app-main">
+        <div th:replace="~{fragments/layout :: topbar}"></div>
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <div class="page-header">
+                <h1 class="page-title" th:text="${editMode} ? 'Edit Vehicle' : 'Register New Vehicle'">Vehicle Form</h1>
+                <a th:href="@{/vehicles}" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-arrow-left me-1"></i> Back</a>
+            </div>
+            <div class="card">
+                <div class="card-body p-4">
+                    <form th:action="${editMode} ? @{/vehicles/{id}(id=${form.id})} : @{/vehicles}" th:object="${form}" method="post">
+                        <div class="row g-3">
+                            <div class="col-md-6" sec:authorize="hasRole('ADMIN')">
+                                <label class="form-label fw-semibold small">Vehicle Owner (Customer) *</label>
+                                <select th:field="*{customerId}" class="form-select" required>
+                                    <option value="">-- Select Customer --</option>
+                                    <option th:each="c : ${customers}" th:value="${c.id}" th:text="${c.user.fullName + ' (' + c.customerCode + ')'}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold small">Registration Number *</label>
+                                <input type="text" th:field="*{registrationNumber}" class="form-control text-uppercase" placeholder="KA01AB1234" th:classappend="${#fields.hasErrors('registrationNumber')} ? 'is-invalid'" required>
+                                <div class="invalid-feedback" th:errors="*{registrationNumber}"></div>
+                            </div>
+                            <div class="col-md-4"><label class="form-label fw-semibold small">Brand *</label><input type="text" th:field="*{brand}" class="form-control" placeholder="Hyundai, Honda, Tata..." required></div>
+                            <div class="col-md-4"><label class="form-label fw-semibold small">Model *</label><input type="text" th:field="*{model}" class="form-control" placeholder="Creta SX" required></div>
+                            <div class="col-md-4"><label class="form-label fw-semibold small">Manufacturing Year *</label><input type="number" th:field="*{manufacturingYear}" class="form-control" min="1980" max="2030" required></div>
+                            <div class="col-md-4"><label class="form-label fw-semibold small">Vehicle Type *</label><select th:field="*{vehicleType}" class="form-select" required><option th:each="t : ${vehicleTypes}" th:value="${t}" th:text="${t.displayName}"></option></select></div>
+                            <div class="col-md-4"><label class="form-label fw-semibold small">Fuel Type *</label><select th:field="*{fuelType}" class="form-select" required><option th:each="f : ${fuelTypes}" th:value="${f}" th:text="${f.displayName}"></option></select></div>
+                            <div class="col-md-4"><label class="form-label fw-semibold small">Color</label><input type="text" th:field="*{color}" class="form-control"></div>
+                            <div class="col-md-4"><label class="form-label fw-semibold small">Current Mileage (km) *</label><input type="number" th:field="*{currentMileage}" class="form-control" min="0" required></div>
+                            <div class="col-md-4"><label class="form-label fw-semibold small">Chassis / VIN Number</label><input type="text" th:field="*{chassisNumber}" class="form-control text-uppercase"></div>
+                            <div class="col-md-2"><label class="form-label fw-semibold small">Interval (km)</label><input type="number" th:field="*{serviceIntervalKm}" class="form-control" min="1000"></div>
+                            <div class="col-md-2"><label class="form-label fw-semibold small">Interval (months)</label><input type="number" th:field="*{serviceIntervalMonths}" class="form-control" min="1"></div>
+                        </div>
+                        <div class="mt-4 d-flex gap-2">
+                            <button type="submit" class="btn btn-orange px-4"><i class="fa-solid fa-floppy-disk me-1"></i> Save Vehicle</button>
+                            <a th:href="@{/vehicles}" class="btn btn-outline-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

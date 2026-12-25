@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Customer Registration')}"></head>
+<body class="auth-page align-items-center justify-content-center py-5 px-3">
+<div class="container" style="max-width:740px;">
+    <div class="text-center mb-4 text-white">
+        <a th:href="@{/}" class="d-inline-flex align-items-center gap-2 text-decoration-none text-white mb-2">
+            <img th:src="@{/images/autocare-logo.jpg}" alt="AutoCare Pro" class="brand-logo-lg">
+            <h2 class="text-white mb-0">AutoCare Pro</h2>
+        </a>
+        <h6 style="color:#8FD4D1;">Self-Service Customer Onboarding</h6>
+        <h1 class="text-white">Create Your Account</h1>
+    </div>
+    <div class="auth-glass-card p-4 p-md-5">
+        <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+        <form th:action="@{/register}" th:object="${form}" method="post" novalidate>
+            <div class="row g-3">
+                <div class="col-md-6"><label class="form-label fw-semibold small">Full Name *</label><input type="text" th:field="*{fullName}" class="form-control" th:classappend="${#fields.hasErrors('fullName')} ? 'is-invalid'" required><div class="invalid-feedback" th:errors="*{fullName}"></div></div>
+                <div class="col-md-6"><label class="form-label fw-semibold small">Email Address *</label><input type="email" th:field="*{email}" class="form-control" th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'" required><div class="invalid-feedback" th:errors="*{email}"></div></div>
+                <div class="col-md-6"><label class="form-label fw-semibold small">Phone Number *</label><input type="text" th:field="*{phone}" class="form-control" placeholder="+91 98765 43210" th:classappend="${#fields.hasErrors('phone')} ? 'is-invalid'" required><div class="invalid-feedback" th:errors="*{phone}"></div></div>
+                <div class="col-md-6"><label class="form-label fw-semibold small">City *</label><input type="text" th:field="*{city}" class="form-control" th:classappend="${#fields.hasErrors('city')} ? 'is-invalid'" required><div class="invalid-feedback" th:errors="*{city}"></div></div>
+                <div class="col-12"><label class="form-label fw-semibold small">Address *</label><input type="text" th:field="*{address}" class="form-control" th:classappend="${#fields.hasErrors('address')} ? 'is-invalid'" required><div class="invalid-feedback" th:errors="*{address}"></div></div>
+                <div class="col-md-6"><label class="form-label fw-semibold small">State</label><input type="text" th:field="*{state}" class="form-control"></div>
+                <div class="col-md-6"><label class="form-label fw-semibold small">Pincode</label><input type="text" th:field="*{pincode}" class="form-control"></div>
+                <div class="col-md-6"><label class="form-label fw-semibold small">Password * (min 6 chars)</label><input type="password" th:field="*{password}" class="form-control" th:classappend="${#fields.hasErrors('password')} ? 'is-invalid'" required><div class="invalid-feedback" th:errors="*{password}"></div></div>
+                <div class="col-md-6"><label class="form-label fw-semibold small">Confirm Password *</label><input type="password" th:field="*{confirmPassword}" class="form-control" th:classappend="${#fields.hasErrors('confirmPassword')} ? 'is-invalid'" required><div class="invalid-feedback" th:errors="*{confirmPassword}"></div></div>
+            </div>
+            <div class="d-flex justify-content-between align-items-center mt-4">
+                <a th:href="@{/login}" class="text-decoration-none text-muted small"><i class="fa-solid fa-arrow-left me-1"></i>Back to Sign In</a>
+                <button type="submit" class="btn btn-orange px-4"><i class="fa-solid fa-user-check me-1"></i>Register Account</button>
+            </div>
+        </form>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

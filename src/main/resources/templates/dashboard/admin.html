@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Admin Dashboard')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="app-main">
+        <div th:replace="~{fragments/layout :: topbar}"></div>
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <!-- SECTION 1: HERO COMMAND BANNER -->
+            <section class="hero-banner bg-garage hero-animated-glow reveal is-visible">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div>
+                        <h6>Executive Command Center</h6>
+                        <h1>Admin Dashboard</h1>
+                        <p>Live operational metrics, workshop throughput, revenue analytics, and spare parts health.</p>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a th:href="@{/appointments}" class="btn btn-light btn-sm px-3 fw-semibold"><i class="fa-solid fa-calendar-check me-1"></i> Appointments</a>
+                        <a th:href="@{/services/new}" class="btn btn-navy btn-sm px-3 border border-light border-opacity-25"><i class="fa-solid fa-plus me-1"></i> New Job</a>
+                        <a th:href="@{/invoices/new}" class="btn btn-orange btn-sm px-3"><i class="fa-solid fa-file-invoice me-1"></i> Create Invoice</a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 2: WORKSHOP & CUSTOMER KPIs -->
+            <section class="section-block reveal">
+                <div class="section-header">
+                    <div>
+                        <h6>Operations Overview</h6>
+                        <h2>Workshop &amp; Customer Metrics</h2>
+                    </div>
+                </div>
+                <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-3">
+                    <div class="col"><div class="kpi-card accent-navy"><div class="d-flex justify-content-between align-items-start"><div><h6>Customers</h6><div class="kpi-value" th:text="${stats.totalCustomers}">0</div></div><div class="kpi-icon navy"><i class="fa-solid fa-users"></i></div></div></div></div>
+                    <div class="col"><div class="kpi-card accent-blue"><div class="d-flex justify-content-between align-items-start"><div><h6>Vehicles</h6><div class="kpi-value" th:text="${stats.totalVehicles}">0</div></div><div class="kpi-icon blue"><i class="fa-solid fa-car"></i></div></div></div></div>
+                    <div class="col"><div class="kpi-card accent-navy"><div class="d-flex justify-content-between align-items-start"><div><h6>Mechanics</h6><div class="kpi-value" th:text="${stats.totalMechanics}">0</div></div><div class="kpi-icon navy"><i class="fa-solid fa-user-gear"></i></div></div></div></div>
+                    <div class="col"><div class="kpi-card accent-orange"><div class="d-flex justify-content-between align-items-start"><div><h6>Today's Appts</h6><div class="kpi-value" th:text="${stats.todaysAppointments}">0</div></div><div class="kpi-icon orange"><i class="fa-solid fa-calendar-day"></i></div></div></div></div>
+                    <div class="col"><div class="kpi-card accent-amber"><div class="d-flex justify-content-between align-items-start"><div><h6>Pending Appts</h6><div class="kpi-value" th:text="${stats.pendingAppointments}">0</div></div><div class="kpi-icon amber"><i class="fa-solid fa-hourglass-half"></i></div></div></div></div>
+                </div>
+            </section>
+
+            <!-- SECTION 3: REVENUE & INVENTORY HEALTH KPIs -->
+            <section class="section-block reveal delay-1">
+                <div class="section-header">
+                    <div>
+                        <h6>Finance &amp; Supply</h6>
+                        <h2>Service Throughput &amp; Financial Health</h2>
+                    </div>
+                </div>
+                <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-3">
+                    <div class="col"><div class="kpi-card accent-orange"><div class="d-flex justify-content-between align-items-start"><div><h6>Under Service</h6><div class="kpi-value" th:text="${stats.vehiclesUnderService}">0</div></div><div class="kpi-icon orange"><i class="fa-solid fa-screwdriver-wrench"></i></div></div></div></div>
+                    <div class="col"><div class="kpi-card accent-green"><div class="d-flex justify-content-between align-items-start"><div><h6>Completed</h6><div class="kpi-value" th:text="${stats.completedServices}">0</div></div><div class="kpi-icon green"><i class="fa-solid fa-circle-check"></i></div></div></div></div>
+                    <div class="col"><div class="kpi-card accent-green"><div class="d-flex justify-content-between align-items-start"><div><h6>Total Revenue</h6><div class="kpi-value fs-4">₹<span th:text="${#numbers.formatDecimal(stats.totalRevenue, 1, 'COMMA', 0, 'POINT')}">0</span></div></div><div class="kpi-icon green"><i class="fa-solid fa-indian-rupee-sign"></i></div></div></div></div>
+                    <div class="col"><div class="kpi-card accent-red"><div class="d-flex justify-content-between align-items-start"><div><h6>Pending Dues</h6><div class="kpi-value fs-4 text-danger">₹<span th:text="${#numbers.formatDecimal(stats.pendingPayments, 1, 'COMMA', 0, 'POINT')}">0</span></div></div><div class="kpi-icon red"><i class="fa-solid fa-wallet"></i></div></div></div></div>
+                    <div class="col"><a th:href="@{/inventory(lowStock=true)}" class="text-decoration-none"><div class="kpi-card accent-red"><div class="d-flex justify-content-between align-items-start"><div><h6>Low Stock</h6><div class="kpi-value text-danger" th:text="${stats.lowStockParts}">0</div></div><div class="kpi-icon red"><i class="fa-solid fa-triangle-exclamation"></i></div></div></div></a></div>
+                </div>
+            </section>
+
+            <!-- SECTION 4: ANALYTICS CHARTS -->
+            <section class="section-block">
+                <div class="section-header">
+                    <div>
+                        <h6>Visual Insights</h6>
+                        <h2>Revenue &amp; Service Analytics</h2>
+                    </div>
+                    <a th:href="@{/reports}" class="btn btn-sm btn-outline-dark">Open Full Reports <i class="fa-solid fa-arrow-right ms-1"></i></a>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-lg-7">
+                        <div class="card h-100">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <span><i class="fa-solid fa-chart-area text-warning me-2"></i>Monthly Revenue (Last 6 Months)</span>
+                                <a th:href="@{/reports(type='revenue')}" class="small text-decoration-none">View Report</a>
+                            </div>
+                            <div class="card-body"><div class="position-relative" style="height:260px;"><canvas id="monthlyRevenueChart"></canvas></div></div>
+                        </div>
+                    </div>
+                    <div class="col-lg-5">
+                        <div class="card h-100">
+                            <div class="card-header"><i class="fa-solid fa-chart-column text-primary me-2"></i>Weekly Service Volume (Last 7 Days)</div>
+                            <div class="card-body"><div class="position-relative" style="height:260px;"><canvas id="weeklyServiceChart"></canvas></div></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6 col-xl-4">
+                        <div class="card h-100">
+                            <div class="card-header"><i class="fa-solid fa-chart-pie text-warning me-2"></i>Service Categories</div>
+                            <div class="card-body"><div class="position-relative" style="height:260px;"><canvas id="categoryChart"></canvas></div></div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-xl-4">
+                        <div class="card h-100">
+                            <div class="card-header"><i class="fa-solid fa-circle-dot text-info me-2"></i>Appointment Status</div>
+                            <div class="card-body"><div class="position-relative" style="height:260px;"><canvas id="appointmentStatusChart"></canvas></div></div>
+                        </div>
+                    </div>
+                    <div class="col-md-12 col-xl-4">
+                        <div class="card h-100">
+                            <div class="card-header"><i class="fa-solid fa-fire text-danger me-2"></i>Most Popular Services</div>
+                            <div class="card-body"><div class="position-relative" style="height:260px;"><canvas id="popularServicesChart"></canvas></div></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 5: RECENT ACTIVITY HUB -->
+            <section class="section-block">
+                <div class="section-header">
+                    <div>
+                        <h6>Live Activity Feeds</h6>
+                        <h2>Recent Workshop Activity</h2>
+                    </div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-lg-6">
+                        <div class="card h-100">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <span><i class="fa-solid fa-calendar-check text-warning me-2"></i>Recent Appointments</span>
+                                <a th:href="@{/appointments}" class="small text-decoration-none">All Appointments</a>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0">
+                                    <thead><tr><th>Code</th><th>Vehicle</th><th>Date / Slot</th><th>Status</th></tr></thead>
+                                    <tbody>
+                                    <tr th:each="a : ${recentAppointments}">
+                                        <td><a th:href="@{/appointments/{id}(id=${a.id})}" class="fw-semibold text-decoration-none" th:text="${a.appointmentCode}">APT</a></td>
+                                        <td th:text="${a.vehicle.registrationNumber}">KA01</td>
+                                        <td class="small"><span th:text="${a.appointmentDate}">Date</span><br><span class="text-muted" th:text="${a.timeSlot}">Slot</span></td>
+                                        <td><span class="badge" th:classappend="'bg-' + ${a.status.badgeClass}" th:text="${a.status.displayName}">Status</span></td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(recentAppointments)}"><td colspan="4" class="text-center text-muted py-4">No appointments yet.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="card h-100">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <span><i class="fa-solid fa-file-invoice-dollar text-success me-2"></i>Recent Invoices</span>
+                                <a th:href="@{/invoices}" class="small text-decoration-none">All Invoices</a>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0">
+                                    <thead><tr><th>Invoice #</th><th>Customer</th><th>Total</th><th>Status</th></tr></thead>
+                                    <tbody>
+                                    <tr th:each="inv : ${recentInvoices}">
+                                        <td><a th:href="@{/invoices/{id}(id=${inv.id})}" class="fw-semibold text-decoration-none" th:text="${inv.invoiceNumber}">INV</a></td>
+                                        <td th:text="${inv.customer.user.fullName}">Name</td>
+                                        <td class="fw-semibold">₹<span th:text="${#numbers.formatDecimal(inv.grandTotal,1,'COMMA',2,'POINT')}">0</span></td>
+                                        <td><span class="badge" th:classappend="'bg-' + ${inv.paymentStatus.badgeClass}" th:text="${inv.paymentStatus.displayName}">Status</span></td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(recentInvoices)}"><td colspan="4" class="text-center text-muted py-4">No invoices yet.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="card h-100">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <span><i class="fa-solid fa-circle-check text-success me-2"></i>Latest Completed Services</span>
+                                <a th:href="@{/services}" class="small text-decoration-none">All Jobs</a>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0">
+                                    <thead><tr><th>Job #</th><th>Vehicle</th><th>Service</th><th>Stage</th></tr></thead>
+                                    <tbody>
+                                    <tr th:each="j : ${completedServices}">
+                                        <td><a th:href="@{/services/{id}(id=${j.id})}" class="fw-semibold text-decoration-none" th:text="${j.serviceCode}">SRV</a></td>
+                                        <td th:text="${j.vehicle.displayName}">Car</td>
+                                        <td th:text="${j.serviceCategory.name}">Cat</td>
+                                        <td><span class="badge bg-success" th:text="${j.currentStage.displayName}">Done</span></td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(completedServices)}"><td colspan="4" class="text-center text-muted py-4">No completed services yet.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="card h-100">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <span><i class="fa-solid fa-user-plus text-primary me-2"></i>Recently Registered Customers</span>
+                                <a th:href="@{/customers}" class="small text-decoration-none">All Customers</a>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0">
+                                    <thead><tr><th>Code</th><th>Name</th><th>City</th><th>Joined</th></tr></thead>
+                                    <tbody>
+                                    <tr th:each="c : ${recentCustomers}">
+                                        <td><a th:href="@{/customers/{id}(id=${c.id})}" class="fw-semibold text-decoration-none" th:text="${c.customerCode}">CUS</a></td>
+                                        <td th:text="${c.user.fullName}">Name</td>
+                                        <td th:text="${c.city} ?: '-'">City</td>
+                                        <td class="small text-muted" th:text="${c.registrationDate}">Date</td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script th:inline="javascript">
+    const navy = '#172B4D', teal = '#168C88', slateBlue = '#2E5C8A', charcoal = '#252B33',
+          green = '#2E7D5B', amber = '#9C7228', red = '#A63A3A', steel = '#6C809A';
+    const palette = [navy, teal, slateBlue, green, steel, amber, charcoal, red];
+
+    new Chart(document.getElementById('monthlyRevenueChart'), {
+        type: 'line',
+        data: { labels: /*[[${stats.monthlyLabels}]]*/ [], datasets: [{ label: 'Collected Revenue (₹)', data: /*[[${stats.monthlyRevenue}]]*/ [], borderColor: teal, backgroundColor: 'rgba(22,140,136,0.10)', fill: true, tension: 0.3, borderWidth: 2.5, pointBackgroundColor: navy, pointBorderColor: teal, pointRadius: 4.5 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
+    new Chart(document.getElementById('weeklyServiceChart'), {
+        type: 'bar',
+        data: { labels: /*[[${stats.weeklyLabels}]]*/ [], datasets: [{ label: 'Service Jobs', data: /*[[${stats.weeklyServiceCounts}]]*/ [], backgroundColor: navy, borderRadius: 5 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+    });
+    new Chart(document.getElementById('categoryChart'), {
+        type: 'doughnut',
+        data: { labels: /*[[${stats.categoryLabels}]]*/ [], datasets: [{ data: /*[[${stats.categoryCounts}]]*/ [], backgroundColor: palette }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } } }
+    });
+    new Chart(document.getElementById('appointmentStatusChart'), {
+        type: 'pie',
+        data: { labels: /*[[${stats.appointmentStatusLabels}]]*/ [], datasets: [{ data: /*[[${stats.appointmentStatusCounts}]]*/ [], backgroundColor: [amber, slateBlue, red, charcoal, steel, green] }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } } }
+    });
+    new Chart(document.getElementById('popularServicesChart'), {
+        type: 'bar',
+        data: { labels: /*[[${stats.popularServiceLabels}]]*/ [], datasets: [{ label: 'Jobs', data: /*[[${stats.popularServiceCounts}]]*/ [], backgroundColor: teal, borderRadius: 5 }] },
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
+    });
+</script>
+</body>
+</html>

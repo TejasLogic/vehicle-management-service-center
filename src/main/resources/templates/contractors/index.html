@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+<head th:replace="~{fragments/layout :: head('Specialist Contractors & Partners')}"></head>
+<body class="bg-parts-page">
+<nav th:replace="~{fragments/layout :: publicNav}"></nav>
+
+<main class="container py-4">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <!-- HERO BANNER -->
+    <section class="hero-banner bg-parts">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-8">
+                <h6>Certified Specialist Network</h6>
+                <h1>Service Contractors &amp; Partners</h1>
+                <p>Vetted bodyworks, EV diagnostic labs, gearbox rebuilders, ceramic coating studios, and wheel-care specialists partnered with AutoCare Pro.</p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <button sec:authorize="hasRole('ADMIN')" type="button" class="btn btn-orange btn-lg px-4" data-bs-toggle="modal" data-bs-target="#addContractorModal">
+                    <i class="fa-solid fa-plus me-1"></i> Add Contractor
+                </button>
+                <div sec:authorize="!hasRole('ADMIN')" class="glass-pill px-4 py-2">
+                    <i class="fa-solid fa-shield-check text-warning"></i> <span th:text="${availableCount}">0</span> Available Now
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FILTER SECTION -->
+    <section class="card p-3 mb-4">
+        <form th:action="@{/contractors}" method="get" class="row g-2 align-items-center">
+            <div class="col-md-4"><input type="text" name="search" th:value="${search}" class="form-control" placeholder="Search company, contact, or skill"></div>
+            <div class="col-md-3">
+                <select name="specialty" class="form-select">
+                    <option value="">All Specialties</option>
+                    <option th:each="s : ${specialties}" th:value="${s}" th:text="${s}" th:selected="${selectedSpecialty == s}"></option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="city" class="form-select">
+                    <option value="">All Cities</option>
+                    <option th:each="c : ${cities}" th:value="${c}" th:text="${c}" th:selected="${selectedCity == c}"></option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-navy flex-grow-1">Filter</button>
+                <a th:href="@{/contractors}" class="btn btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </section>
+
+    <!-- CONTRACTORS DIRECTORY GRID -->
+    <section class="section-block">
+        <div class="section-header">
+            <div>
+                <h6>Verified Partners</h6>
+                <h2>Partner Directory (<span th:text="${#lists.size(contractors)}">0</span>)</h2>
+            </div>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-4 reveal" th:each="c, iter : ${contractors}" th:classappend="'delay-' + ${(iter.index % 6) + 1}">
+                <div class="contractor-card service-card-v3 h-100">
+                    <div class="service-media" style="height:150px;">
+                        <img th:src="${#strings.containsIgnoreCase(c.specialty,'EV') or #strings.containsIgnoreCase(c.specialty,'Engine') ? '/images/service-engine.jpg'
+                                    : (#strings.containsIgnoreCase(c.specialty,'Paint') or #strings.containsIgnoreCase(c.specialty,'Detail') or #strings.containsIgnoreCase(c.specialty,'Glass') ? '/images/service-detailing.jpg'
+                                    : (#strings.containsIgnoreCase(c.specialty,'Tyre') or #strings.containsIgnoreCase(c.specialty,'Wheel') ? '/images/service-wheels.jpg' : '/images/parts-bg.jpg'))}"
+                             th:alt="${c.companyName}" loading="lazy">
+                        <span class="badge media-badge-top" th:classappend="'bg-' + ${c.availabilityStatus.badgeClass}" th:text="${c.availabilityStatus.displayName}">Available</span>
+                        <div class="media-icon-float"><i class="fa-solid fa-handshake"></i></div>
+                    </div>
+                    <div class="p-4 d-flex flex-column flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <h6 class="mb-0" th:text="${c.specialty}">Specialty</h6>
+                            <span class="small fw-bold text-success"><i class="fa-solid fa-star me-1"></i><span th:text="${c.rating}">4.9</span></span>
+                        </div>
+                        <h2 class="mb-2" th:text="${c.companyName}">Company Name</h2>
+                        <p class="small text-muted flex-grow-1 mb-3" th:text="${c.description}">Description</p>
+                        <div class="p-2 px-3 rounded bg-light border small mb-3">
+                            <div class="d-flex justify-content-between mb-1"><span class="text-muted">Contact</span><strong th:text="${c.contactPerson}">Name</strong></div>
+                            <div class="d-flex justify-content-between mb-1"><span class="text-muted">Experience</span><strong><span th:text="${c.experienceYears}">5</span> yrs · <span th:text="${c.completedJobs}">100</span>+ jobs</strong></div>
+                            <div class="d-flex justify-content-between"><span class="text-muted">Indicative Rate</span><strong class="text-success" th:text="${c.rateNote} ?: 'On request'">Quote</strong></div>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center small pt-2 border-top">
+                            <span><i class="fa-solid fa-location-dot text-primary me-1"></i><span th:text="${c.city}">City</span></span>
+                            <span class="fw-semibold"><i class="fa-solid fa-phone text-info me-1"></i><span th:text="${c.phone}">Phone</span></span>
+                        </div>
+                        <div class="d-flex gap-2 mt-3" sec:authorize="hasRole('ADMIN')">
+                            <form th:action="@{/contractors/{id}/toggle(id=${c.id})}" method="post" class="flex-grow-1">
+                                <button type="submit" class="btn btn-sm btn-outline-primary w-100">Toggle Availability</button>
+                            </form>
+                            <form th:action="@{/contractors/{id}/delete(id=${c.id})}" method="post" data-confirm="Remove this contractor?">
+                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fa-regular fa-trash-can"></i></button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12" th:if="${#lists.isEmpty(contractors)}">
+                <div class="card empty-state"><i class="fa-solid fa-handshake-slash"></i><p class="mb-0">No specialist contractors match your filter.</p></div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- Admin Add Contractor Modal -->
+<div sec:authorize="hasRole('ADMIN')" class="modal fade" id="addContractorModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form th:action="@{/contractors/save}" th:object="${form}" method="post">
+                <div class="modal-header">
+                    <div><h6>Partner Network</h6><h2 class="modal-title fs-5">Add Specialist Contractor</h2></div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6"><label class="form-label small fw-semibold">Company Name *</label><input type="text" th:field="*{companyName}" class="form-control" required></div>
+                        <div class="col-md-6"><label class="form-label small fw-semibold">Contact Person *</label><input type="text" th:field="*{contactPerson}" class="form-control" required></div>
+                        <div class="col-md-6"><label class="form-label small fw-semibold">Specialty Category *</label><input type="text" th:field="*{specialty}" class="form-control" placeholder="e.g., Denting & Painting, EV Diagnostics" required></div>
+                        <div class="col-md-6"><label class="form-label small fw-semibold">City *</label><input type="text" th:field="*{city}" class="form-control" required></div>
+                        <div class="col-md-6"><label class="form-label small fw-semibold">Phone *</label><input type="text" th:field="*{phone}" class="form-control" required></div>
+                        <div class="col-md-6"><label class="form-label small fw-semibold">Email</label><input type="email" th:field="*{email}" class="form-control"></div>
+                        <div class="col-md-4"><label class="form-label small fw-semibold">Experience (Yrs)</label><input type="number" th:field="*{experienceYears}" class="form-control" value="5" min="0"></div>
+                        <div class="col-md-4"><label class="form-label small fw-semibold">Indicative Rate</label><input type="text" th:field="*{rateNote}" class="form-control" placeholder="From ₹1,499"></div>
+                        <div class="col-md-4"><label class="form-label small fw-semibold">Availability</label><select th:field="*{availabilityStatus}" class="form-select"><option th:each="a : ${availabilities}" th:value="${a}" th:text="${a.displayName}"></option></select></div>
+                        <div class="col-12"><label class="form-label small fw-semibold">Service Description</label><textarea th:field="*{description}" rows="3" class="form-control" required></textarea></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-orange px-4">Save Contractor</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: publicFooter}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

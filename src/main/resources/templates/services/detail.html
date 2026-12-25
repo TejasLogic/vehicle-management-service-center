@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+<head th:replace="~{fragments/layout :: head('Service Job Details')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="app-main">
+        <div th:replace="~{fragments/layout :: topbar}"></div>
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title"><span th:text="${job.serviceCode}">SRV</span> <span class="badge ms-2 fs-6" th:classappend="'bg-' + ${job.currentStage.badgeClass}" th:text="${job.currentStage.displayName}">Stage</span></h1>
+                    <p class="page-subtitle"><span th:text="${job.vehicle.displayName}"></span> · Customer: <strong th:text="${job.customer.user.fullName}"></strong></p>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a th:href="@{/tracking(code=${job.serviceCode})}" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-location-crosshairs me-1"></i> Live Tracker</a>
+                    <a sec:authorize="hasRole('ADMIN')" th:if="${invoice == null}" th:href="@{/invoices/new(jobId=${job.id})}" class="btn btn-orange btn-sm"><i class="fa-solid fa-file-invoice-dollar me-1"></i> Generate Invoice</a>
+                    <a sec:authorize="!hasRole('MECHANIC')" th:if="${invoice != null}" th:href="@{/invoices/{id}(id=${invoice.id})}" class="btn btn-success btn-sm"><i class="fa-solid fa-file-invoice me-1"></i> View Invoice</a>
+                </div>
+            </div>
+
+            <!-- Progress bar -->
+            <div class="card mb-3"><div class="card-body py-3">
+                <div class="d-flex justify-content-between small fw-semibold mb-1"><span>Repair Progress</span><span th:text="${job.currentStage.progressPercent + '%'}"></span></div>
+                <div class="progress" style="height:10px;"><div class="progress-bar bg-warning" th:style="'width:' + ${job.currentStage.progressPercent} + '%'"></div></div>
+            </div></div>
+
+            <div class="row g-3">
+                <!-- Left Column -->
+                <div class="col-lg-7">
+                    <div class="card mb-3"><div class="card-header">Job Summary</div>
+                        <div class="card-body">
+                            <div class="row g-3 mb-3">
+                                <div class="col-6 col-md-4"><div class="small text-muted">Category</div><div class="fw-semibold" th:text="${job.serviceCategory.name}"></div></div>
+                                <div class="col-6 col-md-4"><div class="small text-muted">Assigned Mechanic</div><div class="fw-semibold" th:text="${job.assignedMechanic != null ? job.assignedMechanic.user.fullName : 'Unassigned'}"></div></div>
+                                <div class="col-6 col-md-4"><div class="small text-muted">Odometer</div><div class="fw-semibold" th:text="${job.odometerReading != null ? job.odometerReading + ' km' : '-'}"></div></div>
+                                <div class="col-6 col-md-4"><div class="small text-muted">Labor Cost</div><div class="fw-semibold">₹<span th:text="${#numbers.formatDecimal(job.laborCost,1,'COMMA',2,'POINT')}"></span></div></div>
+                                <div class="col-6 col-md-4"><div class="small text-muted">Spare Parts Total</div><div class="fw-semibold">₹<span th:text="${#numbers.formatDecimal(partsTotal,1,'COMMA',2,'POINT')}"></span></div></div>
+                                <div class="col-6 col-md-4"><div class="small text-muted">Actual Total</div><div class="fw-bold text-success fs-5">₹<span th:text="${#numbers.formatDecimal(job.actualCost,1,'COMMA',2,'POINT')}"></span></div></div>
+                            </div>
+                            <p class="mb-2"><strong>Customer Complaint:</strong><br><span class="text-muted" th:text="${job.problemDescription}"></span></p>
+                            <p class="mb-2"><strong>Inspection Details:</strong><br><span class="text-muted" th:text="${job.inspectionDetails} ?: 'Pending inspection'"></span></p>
+                            <p class="mb-0"><strong>Repair Details:</strong><br><span class="text-muted" th:text="${job.repairDetails} ?: 'Pending repair notes'"></span></p>
+                        </div>
+                    </div>
+
+                    <!-- Spare Parts Used -->
+                    <div class="card mb-3"><div class="card-header">Spare Parts Issued</div>
+                        <div class="card-body" sec:authorize="hasAnyRole('ADMIN','MECHANIC')">
+                            <form th:action="@{/services/{id}/parts(id=${job.id})}" method="post" class="row g-2 align-items-end mb-3">
+                                <div class="col-md-7">
+                                    <label class="form-label small fw-semibold">Issue Part from Inventory</label>
+                                    <select name="sparePartId" class="form-select" required>
+                                        <option value="">-- Select Part --</option>
+                                        <option th:each="p : ${spareParts}" th:value="${p.id}" th:text="${p.name + ' (' + p.availableQuantity + ' in stock - ₹' + p.sellingPrice + ')'}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2"><label class="form-label small fw-semibold">Qty</label><input type="number" name="quantity" value="1" min="1" class="form-control" required></div>
+                                <div class="col-md-3"><button type="submit" class="btn btn-navy w-100"><i class="fa-solid fa-plus me-1"></i> Issue Part</button></div>
+                            </form>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table mb-0">
+                                <thead><tr><th>Part</th><th>Qty</th><th>Unit Price</th><th>Total</th><th sec:authorize="hasAnyRole('ADMIN','MECHANIC')">Action</th></tr></thead>
+                                <tbody>
+                                <tr th:each="sp : ${serviceParts}">
+                                    <td><strong th:text="${sp.sparePart.name}"></strong><br><span class="small text-muted" th:text="${sp.sparePart.partCode}"></span></td>
+                                    <td th:text="${sp.quantity}"></td>
+                                    <td>₹<span th:text="${#numbers.formatDecimal(sp.unitPrice,1,'COMMA',2,'POINT')}"></span></td>
+                                    <td class="fw-semibold">₹<span th:text="${#numbers.formatDecimal(sp.totalPrice,1,'COMMA',2,'POINT')}"></span></td>
+                                    <td sec:authorize="hasAnyRole('ADMIN','MECHANIC')">
+                                        <form th:action="@{/services/{jid}/parts/{pid}/remove(jid=${job.id},pid=${sp.id})}" method="post" data-confirm="Remove part and return stock to inventory?">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-rotate-left"></i> Return</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(serviceParts)}"><td colspan="5" class="text-center text-muted py-3">No spare parts issued yet.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column -->
+                <div class="col-lg-5">
+                    <!-- Admin Mechanic Assignment -->
+                    <div class="card mb-3" sec:authorize="hasRole('ADMIN')">
+                        <div class="card-header">Assign Mechanic</div>
+                        <div class="card-body">
+                            <form th:action="@{/services/{id}/assign(id=${job.id})}" method="post" class="d-flex gap-2">
+                                <select name="mechanicId" class="form-select" required>
+                                    <option th:each="m : ${mechanics}" th:value="${m.id}" th:text="${m.user.fullName + ' (' + m.availabilityStatus.displayName + ')'}" th:selected="${job.assignedMechanic != null and job.assignedMechanic.id == m.id}"></option>
+                                </select>
+                                <button type="submit" class="btn btn-navy">Assign</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Stage Update Form -->
+                    <div class="card mb-3" sec:authorize="hasAnyRole('ADMIN','MECHANIC')">
+                        <div class="card-header"><i class="fa-solid fa-sliders text-warning me-2"></i>Update Repair Progress</div>
+                        <div class="card-body">
+                            <form th:action="@{/services/{id}/stage(id=${job.id})}" th:object="${stageForm}" method="post">
+                                <div class="mb-2"><label class="form-label small fw-semibold">Service Stage</label><select th:field="*{stage}" class="form-select"><option th:each="s : ${stages}" th:value="${s}" th:text="${s.order + '. ' + s.displayName}"></option></select></div>
+                                <div class="mb-2"><label class="form-label small fw-semibold">Labor Cost (₹)</label><input type="number" step="0.01" th:field="*{laborCost}" class="form-control"></div>
+                                <div class="mb-2"><label class="form-label small fw-semibold">Inspection Report</label><textarea th:field="*{inspectionDetails}" rows="2" class="form-control"></textarea></div>
+                                <div class="mb-2"><label class="form-label small fw-semibold">Repair Details</label><textarea th:field="*{repairDetails}" rows="2" class="form-control"></textarea></div>
+                                <div class="mb-3"><label class="form-label small fw-semibold">Timeline Update Note</label><input type="text" th:field="*{notes}" class="form-control" placeholder="Shown to customer on tracking timeline"></div>
+                                <button type="submit" class="btn btn-orange w-100"><i class="fa-solid fa-floppy-disk me-1"></i> Save Progress Update</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Status History -->
+                    <div class="card"><div class="card-header">Status History</div>
+                        <div class="card-body">
+                            <div class="history-timeline">
+                                <div th:each="h : ${history}" class="history-item">
+                                    <div class="d-flex justify-content-between"><strong th:text="${h.stage.displayName}"></strong><span class="small text-muted" th:text="${#temporals.format(h.changedAt, 'dd MMM HH:mm')}"></span></div>
+                                    <div class="small text-muted" th:text="${h.notes}"></div>
+                                    <div class="small text-secondary" th:if="${h.updatedBy != null}">By <span th:text="${h.updatedBy.fullName}"></span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

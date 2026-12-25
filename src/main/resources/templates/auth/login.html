@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Sign In')}"></head>
+<body class="auth-page align-items-center justify-content-center p-3 p-md-5">
+<div class="container" style="max-width:1040px;">
+    <div class="row g-4 align-items-center">
+        <!-- Left Brand Pitch -->
+        <div class="col-lg-6 text-white d-none d-lg-block">
+            <a th:href="@{/}" class="d-inline-flex align-items-center gap-3 text-decoration-none text-white mb-4">
+                <img th:src="@{/images/autocare-logo.jpg}" alt="AutoCare Pro Logo" class="brand-logo-lg">
+                <div>
+                    <h2 class="text-white mb-0">AutoCare Pro</h2>
+                    <h6 style="color:#8FD4D1;">Vehicle Service Center Management</h6>
+                </div>
+            </a>
+            <h1 class="text-white display-5 mb-3">Smart, Transparent<br><span style="color:#6CC9C5;">Automotive Care</span></h1>
+            <p class="lead opacity-75 mb-4">Connect Admins, Mechanics, Customers, and Certified Contractors in one modern workshop platform with real-time tracking &amp; Indian GST invoicing.</p>
+            <div class="d-flex flex-wrap gap-2">
+                <a th:href="@{/}" class="glass-pill text-decoration-none"><i class="fa-solid fa-globe text-warning"></i> Public Showcase</a>
+                <a th:href="@{/reviews}" class="glass-pill text-decoration-none"><i class="fa-solid fa-star text-warning"></i> Ratings &amp; Reviews</a>
+                <a th:href="@{/contractors}" class="glass-pill text-decoration-none"><i class="fa-solid fa-handshake text-warning"></i> Contractors</a>
+            </div>
+        </div>
+
+        <!-- Right Glass Sign-In Card -->
+        <div class="col-lg-6">
+            <div class="auth-glass-card p-4 p-md-5 mx-auto" style="max-width:460px;">
+                <div class="d-flex d-lg-none align-items-center gap-2 mb-3">
+                    <img th:src="@{/images/autocare-logo.jpg}" alt="AutoCare Pro" class="brand-logo-img">
+                    <div>
+                        <h2 class="mb-0">AutoCare Pro</h2>
+                        <h6>Service Center</h6>
+                    </div>
+                </div>
+
+                <h6>Secure Portal Access</h6>
+                <h1 class="mb-1">Welcome Back</h1>
+                <p class="text-muted small mb-4">Sign in to manage services, track repairs, or view GST invoices.</p>
+
+                <div th:if="${param.error}" class="alert alert-danger py-2 small d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-circle-exclamation"></i> Invalid email or password, or account inactive.
+                </div>
+                <div th:if="${param.logout}" class="alert alert-success py-2 small d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-circle-check"></i> You have been signed out safely.
+                </div>
+                <div th:if="${successMessage}" class="alert alert-success py-2 small" th:text="${successMessage}"></div>
+
+                <form th:action="@{/login}" method="post">
+                    <div class="mb-3">
+                        <label for="email" class="form-label fw-semibold small">Email Address</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="fa-regular fa-envelope text-muted"></i></span>
+                            <input type="email" id="email" name="email" class="form-control" placeholder="you@example.com" required autofocus>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label fw-semibold small">Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="fa-solid fa-lock text-muted"></i></span>
+                            <input type="password" id="password" name="password" class="form-control" placeholder="Enter your password" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-orange w-100 py-2 mb-3">
+                        <i class="fa-solid fa-right-to-bracket me-1"></i> Sign In
+                    </button>
+                </form>
+
+                <div class="text-center small text-muted mb-3">
+                    New customer? <a th:href="@{/register}" class="fw-semibold text-decoration-none" style="color:#168C88;">Create an account</a>
+                    · <a th:href="@{/}" class="text-decoration-none">Back to Home</a>
+                </div>
+
+                <!-- Demo Quick Login Card -->
+                <div class="p-3 rounded-3 bg-light border">
+                    <h6 class="mb-2 text-muted"><i class="fa-solid fa-key me-1 text-warning"></i> Demo Accounts (Click to Fill)</h6>
+                    <div class="d-grid gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary w-100 text-start d-flex justify-content-between align-items-center gap-2 overflow-hidden"
+                                data-demo-email="admin@autocare.com" data-demo-password="Admin@123">
+                            <span class="text-truncate flex-grow-1 text-dark" style="min-width:0;"><i class="fa-solid fa-user-shield me-1 text-navy"></i> <strong>Admin</strong> — admin@autocare.com</span>
+                            <span class="badge bg-navy flex-shrink-0">Admin@123</span>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary w-100 text-start d-flex justify-content-between align-items-center gap-2 overflow-hidden"
+                                data-demo-email="vikram@autocare.com" data-demo-password="Mechanic@123">
+                            <span class="text-truncate flex-grow-1 text-dark" style="min-width:0;"><i class="fa-solid fa-user-gear me-1 text-teal"></i> <strong>Mechanic</strong> — vikram@autocare.com</span>
+                            <span class="badge bg-teal flex-shrink-0">Mechanic@123</span>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary w-100 text-start d-flex justify-content-between align-items-center gap-2 overflow-hidden"
+                                data-demo-email="arjun@example.com" data-demo-password="Customer@123">
+                            <span class="text-truncate flex-grow-1 text-dark" style="min-width:0;"><i class="fa-solid fa-user me-1" style="color:#252B33;"></i> <strong>Customer</strong> — arjun@example.com</span>
+                            <span class="badge flex-shrink-0" style="background:#252B33;color:#fff;">Customer@123</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

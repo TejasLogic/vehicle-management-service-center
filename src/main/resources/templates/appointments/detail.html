@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+<head th:replace="~{fragments/layout :: head('Appointment Details')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="app-main">
+        <div th:replace="~{fragments/layout :: topbar}"></div>
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title" th:text="${appointment.appointmentCode}">APT</h1>
+                    <p class="page-subtitle"><span class="badge me-2" th:classappend="'bg-' + ${appointment.status.badgeClass}" th:text="${appointment.status.displayName}"></span> <span th:text="${appointment.serviceCategory.name}"></span></p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a th:if="${existingJob != null}" th:href="@{/services/{id}(id=${existingJob.id})}" class="btn btn-navy btn-sm"><i class="fa-solid fa-screwdriver-wrench me-1"></i> Open Service Job</a>
+                    <a th:href="@{/appointments}" class="btn btn-outline-secondary btn-sm">Back</a>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-lg-6">
+                    <div class="card h-100"><div class="card-header">Appointment Details</div>
+                        <div class="card-body">
+                            <p><strong>Customer:</strong> <span th:text="${appointment.customer.user.fullName + ' (' + appointment.customer.user.phone + ')'}"></span></p>
+                            <p><strong>Vehicle:</strong> <span th:text="${appointment.vehicle.displayName}"></span></p>
+                            <p><strong>Date & Slot:</strong> <span th:text="${appointment.appointmentDate + ' · ' + appointment.timeSlot}"></span></p>
+                            <p><strong>Assigned Mechanic:</strong> <span th:text="${appointment.assignedMechanic != null ? appointment.assignedMechanic.user.fullName : 'Not yet assigned'}"></span></p>
+                            <p><strong>Problem Description:</strong><br><span class="text-muted" th:text="${appointment.problemDescription}"></span></p>
+                            <p th:if="${appointment.adminRemarks != null}" class="mb-0"><strong>Admin Remarks:</strong><br><span class="text-info-emphasis" th:text="${appointment.adminRemarks}"></span></p>
+                            <hr th:if="${appointment.status.name() != 'CANCELLED' and appointment.status.name() != 'COMPLETED'}">
+                            <form th:if="${appointment.status.name() != 'CANCELLED' and appointment.status.name() != 'COMPLETED'}"
+                                  th:action="@{/appointments/{id}/cancel(id=${appointment.id})}" method="post" data-confirm="Cancel this appointment?">
+                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-ban me-1"></i> Cancel Appointment</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Admin Controls -->
+                <div class="col-lg-6" sec:authorize="hasRole('ADMIN')">
+                    <div class="card mb-3"><div class="card-header">Approve & Assign Mechanic</div>
+                        <div class="card-body">
+                            <form th:action="@{/appointments/{id}/approve(id=${appointment.id})}" method="post" class="row g-2">
+                                <div class="col-12"><select name="mechanicId" class="form-select"><option value="">-- Optional: Assign Mechanic --</option><option th:each="m : ${mechanics}" th:value="${m.id}" th:text="${m.user.fullName + ' (' + m.specialization + ')'}" th:selected="${appointment.assignedMechanic != null and appointment.assignedMechanic.id == m.id}"></option></select></div>
+                                <div class="col-12"><input type="text" name="remarks" class="form-control" placeholder="Approval remarks (optional)"></div>
+                                <div class="col-12 d-flex gap-2">
+                                    <button type="submit" class="btn btn-success flex-grow-1"><i class="fa-solid fa-check me-1"></i> Approve</button>
+                                </div>
+                            </form>
+                            <form th:action="@{/appointments/{id}/reject(id=${appointment.id})}" method="post" class="row g-2 mt-2">
+                                <div class="col-8"><input type="text" name="remarks" class="form-control form-control-sm" placeholder="Rejection reason"></div>
+                                <div class="col-4"><button type="submit" class="btn btn-danger btn-sm w-100">Reject</button></div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="card mb-3"><div class="card-header">Reschedule</div>
+                        <div class="card-body">
+                            <form th:action="@{/appointments/{id}/reschedule(id=${appointment.id})}" method="post" class="row g-2">
+                                <div class="col-md-6"><input type="date" name="newDate" class="form-control" required></div>
+                                <div class="col-md-6"><select name="newSlot" class="form-select"><option th:each="s : ${timeSlots}" th:value="${s}" th:text="${s}"></option></select></div>
+                                <div class="col-12"><input type="text" name="remarks" class="form-control" placeholder="Reason for rescheduling"></div>
+                                <div class="col-12"><button type="submit" class="btn btn-outline-primary btn-sm">Reschedule Appointment</button></div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="card" th:if="${existingJob == null}"><div class="card-header">Convert to Service Job</div>
+                        <div class="card-body">
+                            <form th:action="@{/appointments/{id}/start-job(id=${appointment.id})}" method="post" class="row g-2">
+                                <div class="col-md-6"><select name="mechanicId" class="form-select"><option value="">-- Mechanic --</option><option th:each="m : ${mechanics}" th:value="${m.id}" th:text="${m.user.fullName}" th:selected="${appointment.assignedMechanic != null and appointment.assignedMechanic.id == m.id}"></option></select></div>
+                                <div class="col-md-6"><input type="number" step="0.01" name="estimatedCost" class="form-control" th:value="${appointment.serviceCategory.basePrice}" placeholder="Estimated Cost"></div>
+                                <div class="col-12"><button type="submit" class="btn btn-orange w-100"><i class="fa-solid fa-play me-1"></i> Create Service Job & Check-In Vehicle</button></div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

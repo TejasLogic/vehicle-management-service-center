@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('System Settings')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="app-main">
+        <div th:replace="~{fragments/layout :: topbar}"></div>
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <div class="page-header">
+                <div><h1 class="page-title">System Settings</h1><p class="page-subtitle">Configure company GSTIN, default tax rate, slots, holidays, and service categories</p></div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-lg-6">
+                    <div class="card"><div class="card-header">Center Profile, Billing & Booking Rules</div>
+                        <div class="card-body">
+                            <form th:action="@{/settings}" method="post">
+                                <div class="mb-2"><label class="form-label small fw-semibold">Service Center Name</label><input type="text" name="company.name" class="form-control" th:value="${settings['company.name']}"></div>
+                                <div class="mb-2"><label class="form-label small fw-semibold">Address</label><input type="text" name="company.address" class="form-control" th:value="${settings['company.address']}"></div>
+                                <div class="row g-2 mb-2">
+                                    <div class="col-md-6"><label class="form-label small fw-semibold">Phone</label><input type="text" name="company.phone" class="form-control" th:value="${settings['company.phone']}"></div>
+                                    <div class="col-md-6"><label class="form-label small fw-semibold">Email</label><input type="email" name="company.email" class="form-control" th:value="${settings['company.email']}"></div>
+                                </div>
+                                <div class="row g-2 mb-2">
+                                    <div class="col-md-6"><label class="form-label small fw-semibold">Company GSTIN</label><input type="text" name="company.gstin" class="form-control text-uppercase" th:value="${settings['company.gstin']}"></div>
+                                    <div class="col-md-6"><label class="form-label small fw-semibold">Default GST Rate (%)</label><input type="number" step="0.01" name="billing.default_gst_rate" class="form-control" th:value="${settings['billing.default_gst_rate']}"></div>
+                                </div>
+                                <div class="row g-2 mb-2">
+                                    <div class="col-md-4"><label class="form-label small fw-semibold">Max Appts / Slot</label><input type="number" name="appointment.max_per_slot" class="form-control" th:value="${settings['appointment.max_per_slot']}"></div>
+                                    <div class="col-md-8"><label class="form-label small fw-semibold">Closed Dates (YYYY-MM-DD, comma-sep)</label><input type="text" name="appointment.unavailable_dates" class="form-control" th:value="${settings['appointment.unavailable_dates']}" placeholder="2026-12-25,2027-01-01"></div>
+                                </div>
+                                <div class="mb-3"><label class="form-label small fw-semibold">Time Slots (comma-separated)</label><input type="text" name="appointment.time_slots" class="form-control" th:value="${settings['appointment.time_slots']}"></div>
+                                <button type="submit" class="btn btn-orange"><i class="fa-solid fa-floppy-disk me-1"></i> Save Settings</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-6">
+                    <div class="card mb-3"><div class="card-header">Service Categories</div>
+                        <div class="card-body">
+                            <form th:action="@{/settings/categories}" method="post" class="row g-2 mb-3">
+                                <div class="col-md-5"><input type="text" name="name" class="form-control form-control-sm" placeholder="Category name" required></div>
+                                <div class="col-md-3"><input type="number" step="0.01" name="basePrice" class="form-control form-control-sm" placeholder="Base ₹" required></div>
+                                <div class="col-md-2"><input type="number" step="0.5" name="estimatedHours" class="form-control form-control-sm" placeholder="Hrs" value="2" required></div>
+                                <div class="col-md-2"><button type="submit" class="btn btn-navy btn-sm w-100">Add</button></div>
+                            </form>
+                            <div class="table-responsive"><table class="table table-sm mb-0">
+                                <thead><tr><th>Category</th><th>Base Price</th><th>Status</th><th>Action</th></tr></thead>
+                                <tbody>
+                                <tr th:each="c : ${categories}">
+                                    <td class="small fw-semibold" th:text="${c.name}"></td>
+                                    <td class="small">₹<span th:text="${c.basePrice}"></span></td>
+                                    <td><span class="badge" th:classappend="${c.active} ? 'bg-success' : 'bg-secondary'" th:text="${c.active ? 'Active' : 'Disabled'}"></span></td>
+                                    <td><form th:action="@{/settings/categories/{id}/toggle(id=${c.id})}" method="post"><button class="btn btn-sm btn-outline-secondary py-0">Toggle</button></form></td>
+                                </tr>
+                                </tbody>
+                            </table></div>
+                        </div>
+                    </div>
+
+                    <div class="card"><div class="card-header">Email Notification Status</div>
+                        <div class="card-body small">
+                            <p th:if="${emailConfigured}" class="text-success mb-0"><i class="fa-solid fa-circle-check me-1"></i> SMTP mail server is configured and active.</p>
+                            <p th:unless="${emailConfigured}" class="text-muted mb-0"><i class="fa-solid fa-circle-info me-1"></i> SMTP credentials are not configured (set <code>APP_MAIL_ENABLED=true</code>, <code>MAIL_HOST</code>, <code>MAIL_USERNAME</code>, and <code>MAIL_PASSWORD</code> environment variables). Notifications are safely delivered inside the in-app portal inbox.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Mechanic Dashboard')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="app-main">
+        <div th:replace="~{fragments/layout :: topbar}"></div>
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <section class="hero-banner bg-garage">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div>
+                        <h6>Technician Workspace · <span th:text="${mechanic.specialization}">Specialization</span></h6>
+                        <h1>Welcome, <span th:text="${mechanic.user.fullName}">Mechanic</span></h1>
+                        <p><span th:text="${mechanic.experienceYears}">0</span> years experience · Update repair stages, add inspection notes, and issue OEM spare parts.</p>
+                    </div>
+                    <span class="glass-pill px-3 py-2"><i class="fa-solid fa-circle text-success"></i> <span th:text="${mechanic.availabilityStatus.displayName}">Available</span></span>
+                </div>
+            </section>
+
+            <section class="section-block">
+                <div class="row row-cols-2 row-cols-lg-4 g-3">
+                    <div class="col"><div class="kpi-card accent-navy"><div class="d-flex justify-content-between"><div><h6>Total Assigned</h6><div class="kpi-value" th:text="${totalAssigned}">0</div></div><div class="kpi-icon navy"><i class="fa-solid fa-list-check"></i></div></div></div></div>
+                    <div class="col"><div class="kpi-card accent-amber"><div class="d-flex justify-content-between"><div><h6>Pending Check-In</h6><div class="kpi-value" th:text="${pendingJobs}">0</div></div><div class="kpi-icon amber"><i class="fa-solid fa-hourglass-start"></i></div></div></div></div>
+                    <div class="col"><div class="kpi-card accent-orange"><div class="d-flex justify-content-between"><div><h6>In Progress</h6><div class="kpi-value text-warning" th:text="${inProgressJobs}">0</div></div><div class="kpi-icon orange"><i class="fa-solid fa-screwdriver-wrench"></i></div></div></div></div>
+                    <div class="col"><div class="kpi-card accent-green"><div class="d-flex justify-content-between"><div><h6>Completed</h6><div class="kpi-value text-success" th:text="${completedJobs}">0</div></div><div class="kpi-icon green"><i class="fa-solid fa-circle-check"></i></div></div></div></div>
+                </div>
+            </section>
+
+            <section class="section-block">
+                <div class="section-header">
+                    <div><h6>Active Queue</h6><h2>My Assigned Service Jobs</h2></div>
+                    <a th:href="@{/inventory}" class="btn btn-sm btn-outline-dark"><i class="fa-solid fa-boxes-stacked me-1"></i>Check Parts Stock</a>
+                </div>
+                <div class="card">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead><tr><th>Service ID</th><th>Vehicle</th><th>Customer Complaint</th><th>Category</th><th>Stage</th><th>Expected</th><th>Action</th></tr></thead>
+                            <tbody>
+                            <tr th:each="j : ${jobs}">
+                                <td class="fw-bold" th:text="${j.serviceCode}">SRV</td>
+                                <td><div class="fw-semibold" th:text="${j.vehicle.brand + ' ' + j.vehicle.model}">Model</div><div class="small text-muted" th:text="${j.vehicle.registrationNumber}">KA01</div></td>
+                                <td class="small" style="max-width:260px;" th:text="${#strings.abbreviate(j.problemDescription, 70)}">Problem</td>
+                                <td th:text="${j.serviceCategory.name}">Cat</td>
+                                <td>
+                                    <span class="badge" th:classappend="'bg-' + ${j.currentStage.badgeClass}" th:text="${j.currentStage.displayName}">Stage</span>
+                                    <div class="progress mt-1" style="height:5px;width:90px;"><div class="progress-bar bg-warning" th:style="'width:' + ${j.currentStage.progressPercent} + '%'"></div></div>
+                                </td>
+                                <td class="small" th:text="${j.expectedCompletionDate} ?: 'TBD'">Date</td>
+                                <td><a th:href="@{/services/{id}(id=${j.id})}" class="btn btn-sm btn-navy">Open Job</a></td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(jobs)}"><td colspan="7" class="text-center text-muted py-5">No jobs assigned yet.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

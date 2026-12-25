@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Customers')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="app-main">
+        <div th:replace="~{fragments/layout :: topbar}"></div>
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <div class="page-header">
+                <div><h1 class="page-title">Customer Management</h1><p class="page-subtitle">Search, manage, and view customer accounts</p></div>
+                <a th:href="@{/customers/new}" class="btn btn-orange"><i class="fa-solid fa-user-plus me-1"></i> Add Customer</a>
+            </div>
+
+            <div class="card mb-3">
+                <div class="card-body py-3">
+                    <form th:action="@{/customers}" method="get" class="row g-2 align-items-end">
+                        <div class="col-md-5"><label class="form-label small fw-semibold">Search</label><input type="text" name="search" th:value="${search}" class="form-control" placeholder="Name, email, phone, code, or city"></div>
+                        <div class="col-md-2"><label class="form-label small fw-semibold">Status</label><select name="status" class="form-select"><option value="">All Status</option><option th:each="s : ${statuses}" th:value="${s}" th:text="${s.displayName}" th:selected="${selectedStatus == s}"></option></select></div>
+                        <div class="col-md-3"><label class="form-label small fw-semibold">City</label><select name="city" class="form-select"><option value="">All Cities</option><option th:each="c : ${cities}" th:value="${c}" th:text="${c}" th:selected="${selectedCity == c}"></option></select></div>
+                        <div class="col-md-2 d-flex gap-1"><button type="submit" class="btn btn-navy flex-grow-1">Filter</button><a th:href="@{/customers}" class="btn btn-outline-secondary">Reset</a></div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead><tr><th>Code</th><th>Full Name</th><th>Contact</th><th>City</th><th>Registered</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody>
+                        <tr th:each="c : ${customers.content}">
+                            <td class="fw-semibold" th:text="${c.customerCode}">CUS</td>
+                            <td><a th:href="@{/customers/{id}(id=${c.id})}" class="fw-semibold text-decoration-none" th:text="${c.user.fullName}">Name</a></td>
+                            <td class="small"><span th:text="${c.user.email}">email</span><br><span class="text-muted" th:text="${c.user.phone}">phone</span></td>
+                            <td th:text="${c.city} ?: '-'">City</td>
+                            <td class="small" th:text="${c.registrationDate}">Date</td>
+                            <td><span class="badge" th:classappend="${c.user.status.name() == 'ACTIVE'} ? 'bg-success' : 'bg-secondary'" th:text="${c.user.status.displayName}">Active</span></td>
+                            <td>
+                                <a th:href="@{/customers/{id}(id=${c.id})}" class="btn btn-sm btn-outline-primary"><i class="fa-regular fa-eye"></i></a>
+                                <a th:href="@{/customers/{id}/edit(id=${c.id})}" class="btn btn-sm btn-outline-secondary"><i class="fa-regular fa-pen-to-square"></i></a>
+                                <form th:action="@{/customers/{id}/delete(id=${c.id})}" method="post" class="d-inline" data-confirm="Delete this customer account?">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fa-regular fa-trash-can"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                        <tr th:if="${customers.totalElements == 0}"><td colspan="7" class="empty-state"><i class="fa-solid fa-users"></i><p class="mb-0">No customers found.</p></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="card-footer bg-white d-flex justify-content-between align-items-center" th:if="${customers.totalPages > 1}">
+                    <span class="small text-muted">Showing page <strong th:text="${customers.number + 1}">1</strong> of <strong th:text="${customers.totalPages}">1</strong> (<span th:text="${customers.totalElements}">0</span> total)</span>
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item" th:classappend="${customers.first} ? 'disabled'"><a class="page-link" th:href="@{/customers(page=${customers.number - 1},search=${search},status=${selectedStatus},city=${selectedCity})}">Prev</a></li>
+                        <li class="page-item" th:each="i : ${#numbers.sequence(0, customers.totalPages - 1)}" th:classappend="${i == customers.number} ? 'active'"><a class="page-link" th:href="@{/customers(page=${i},search=${search},status=${selectedStatus},city=${selectedCity})}" th:text="${i + 1}">1</a></li>
+                        <li class="page-item" th:classappend="${customers.last} ? 'disabled'"><a class="page-link" th:href="@{/customers(page=${customers.number + 1},search=${search},status=${selectedStatus},city=${selectedCity})}">Next</a></li>
+                    </ul>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

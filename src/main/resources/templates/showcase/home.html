@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+<head th:replace="~{fragments/layout :: head('Premium Car Service & Care')}"></head>
+<body>
+<div class="enterprise-palette-bar"></div>
+<nav th:replace="~{fragments/layout :: publicNav}"></nav>
+
+<!-- SECTION 1: HERO BANNER WITH ANIMATED GLOW & FLOATING TRACKER -->
+<section class="showcase-hero hero-animated-glow">
+    <div class="container position-relative" style="z-index:2;">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7 reveal reveal-left is-visible">
+                <div class="d-inline-flex align-items-center gap-2 glass-pill mb-3">
+                    <i class="fa-solid fa-star text-info"></i>
+                    <span th:text="${avgRating} + ' / 5.0'">4.8 / 5.0</span>
+                    <span class="opacity-75">· Trusted by</span>
+                    <span th:text="${totalCustomers} + '+ Vehicle Owners'">3+ Vehicle Owners</span>
+                </div>
+                <h6 class="mb-2">India's Modern Digital Workshop</h6>
+                <h1 class="mb-3">Complete Car Care, <span class="text-gradient-cool">Live Tracking</span> &amp; Honest GST Billing</h1>
+                <p class="lead text-light opacity-75 mb-4" style="max-width:580px;">
+                    Book periodic service, AC repair, brake care, engine diagnostics, wheel alignment, and ceramic detailing from certified mechanics &amp; specialist contractors — with real-time 8-stage repair visibility.
+                </p>
+                <div class="d-flex flex-wrap gap-2 mb-4">
+                    <a th:href="@{/appointments/new}" class="btn btn-accent btn-lg px-4"><i class="fa-solid fa-calendar-check me-2"></i>Book Service Now</a>
+                    <a th:href="@{/tracking}" class="btn btn-outline-light btn-lg px-4"><i class="fa-solid fa-location-crosshairs me-2"></i>Track Your Car</a>
+                    <a sec:authorize="isAnonymous()" th:href="@{/login}" class="btn btn-light btn-lg px-4 text-dark fw-semibold"><i class="fa-solid fa-right-to-bracket me-1"></i> Portal Login</a>
+                </div>
+                <div class="d-flex flex-wrap gap-4 small text-light opacity-75">
+                    <span><i class="fa-solid fa-circle-check text-info me-1"></i> 100% Genuine OEM Parts</span>
+                    <span><i class="fa-solid fa-shield-halved text-info me-1"></i> 30-Day Service Warranty</span>
+                    <span><i class="fa-solid fa-file-invoice text-info me-1"></i> Automated GST Invoice</span>
+                </div>
+            </div>
+            <div class="col-lg-5 reveal reveal-right is-visible">
+                <div class="auth-glass-card p-4 text-dark float-gentle">
+                    <h6 class="mb-1">Instant Lookup</h6>
+                    <h2 class="mb-3">Track Your Repair Live</h2>
+                    <form th:action="@{/tracking}" method="get" class="mb-3">
+                        <div class="input-group input-group-lg">
+                            <span class="input-group-text bg-light"><i class="fa-solid fa-magnifying-glass text-primary"></i></span>
+                            <input type="text" name="code" class="form-control" placeholder="Service ID e.g. SRV-2601-104" required>
+                        </div>
+                        <button type="submit" class="btn btn-navy w-100 mt-2 py-2"><i class="fa-solid fa-location-crosshairs me-1"></i> Check Live Status</button>
+                    </form>
+                    <div class="row g-2 text-center pt-2 border-top">
+                        <div class="col-4">
+                            <div class="fw-bold fs-4 text-primary" th:attr="data-count-to=${totalVehicles}" th:text="${totalVehicles}">5</div>
+                            <h6>Vehicles</h6>
+                        </div>
+                        <div class="col-4">
+                            <div class="fw-bold fs-4 text-teal" th:attr="data-count-to=${totalMechanics}" th:text="${totalMechanics}">2</div>
+                            <h6>Mechanics</h6>
+                        </div>
+                        <div class="col-4">
+                            <div class="fw-bold fs-4 text-success" th:attr="data-count-to=${avgRating},data-decimals='1',data-suffix='★'" th:text="${avgRating + '★'}">4.8★</div>
+                            <h6>Rating</h6>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- SECTION 2: CATEGORIZED SERVICE MENU WITH UNIQUE IMAGES & HOVER ZOOM -->
+<section class="band-teal-soft py-5" id="services"><div class="container">
+    <div class="section-header reveal">
+        <div>
+            <h6>Categorized Services</h6>
+            <h2>Choose Your Vehicle Service Package</h2>
+        </div>
+        <a th:href="@{/appointments/new}" class="btn btn-accent btn-sm px-3">Book Custom Service <i class="fa-solid fa-arrow-right ms-1"></i></a>
+    </div>
+    <div class="row g-4">
+        <div class="col-md-6 col-lg-4 reveal" th:each="cat, iter : ${categories}" th:classappend="'delay-' + ${(iter.index % 6) + 1}">
+            <div class="service-card service-card-v3 h-100">
+                <div class="service-media">
+                    <img th:src="${#strings.containsIgnoreCase(cat.name,'Engine') ? '/images/service-engine.jpg'
+                                : (#strings.containsIgnoreCase(cat.name,'Detail') or #strings.containsIgnoreCase(cat.name,'Wash') ? '/images/service-detailing.jpg'
+                                : (#strings.containsIgnoreCase(cat.name,'Wheel') or #strings.containsIgnoreCase(cat.name,'Brake') ? '/images/service-wheels.jpg'
+                                : (#strings.containsIgnoreCase(cat.name,'AC') ? '/images/parts-bg.jpg' : '/images/service-periodic.jpg')))}"
+                         th:alt="${cat.name}" loading="lazy">
+                    <span class="badge media-badge-top"><i class="fa-regular fa-clock me-1 text-info"></i><span th:text="${cat.estimatedHours + ' hrs'}">2 hrs</span></span>
+                    <div class="media-icon-float">
+                        <i class="fa-solid" th:classappend="${#strings.containsIgnoreCase(cat.name,'Engine') ? 'fa-microchip'
+                            : (#strings.containsIgnoreCase(cat.name,'Brake') ? 'fa-compact-disc'
+                            : (#strings.containsIgnoreCase(cat.name,'AC') ? 'fa-snowflake'
+                            : (#strings.containsIgnoreCase(cat.name,'Wheel') ? 'fa-dharmachakra'
+                            : (#strings.containsIgnoreCase(cat.name,'Detail') or #strings.containsIgnoreCase(cat.name,'Wash') ? 'fa-wand-magic-sparkles' : 'fa-screwdriver-wrench'))))}"></i>
+                    </div>
+                </div>
+                <div class="p-4 d-flex flex-column flex-grow-1">
+                    <h6 class="mb-1">Service Category</h6>
+                    <h2 class="mb-2" th:text="${cat.name}">Periodic Maintenance</h2>
+                    <p class="small text-muted flex-grow-1 mb-3" th:text="${cat.description}">Complete inspection and maintenance package.</p>
+                    <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                        <div>
+                            <span class="small text-muted d-block">Starting at</span>
+                            <span class="fw-bold fs-5" style="color:var(--navy-900);">₹<span th:text="${#numbers.formatDecimal(cat.basePrice,1,'COMMA',0,'POINT')}">2,800</span></span>
+                        </div>
+                        <a th:href="@{/appointments/new}" class="btn btn-navy btn-sm px-3">Book Now <i class="fa-solid fa-arrow-right ms-1"></i></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div></section>
+
+<!-- SECTION 3: HOW IT WORKS (WITH ENGINE DIAGNOSTICS IMAGE STRIP) -->
+<section class="container py-4">
+    <div class="section-hero-strip strip-engine reveal">
+        <div>
+            <h6>Simple 4-Step Digital Workflow</h6>
+            <h2>How AutoCare Pro Works</h2>
+        </div>
+        <a th:href="@{/tracking}" class="glass-pill text-decoration-none"><i class="fa-solid fa-radar text-info"></i> Live Demo: SRV-2601-104</a>
+    </div>
+    <div class="row g-3">
+        <div class="col-6 col-lg-3 reveal delay-1">
+            <div class="card p-4 h-100 text-center kpi-card accent-navy">
+                <div class="kpi-icon navy mx-auto mb-3"><i class="fa-solid fa-calendar-plus"></i></div>
+                <h6 class="mb-1">Step 01</h6>
+                <h2 class="fs-5 mb-2">Book Slot Online</h2>
+                <p class="small text-muted mb-0">Pick your registered vehicle, category, date, and preferred time slot.</p>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3 reveal delay-2">
+            <div class="card p-4 h-100 text-center kpi-card accent-violet">
+                <div class="kpi-icon violet mx-auto mb-3"><i class="fa-solid fa-clipboard-check"></i></div>
+                <h6 class="mb-1">Step 02</h6>
+                <h2 class="fs-5 mb-2">Digital Inspection</h2>
+                <p class="small text-muted mb-0">Assigned mechanic diagnoses issues and shares notes with live ETA.</p>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3 reveal delay-3">
+            <div class="card p-4 h-100 text-center kpi-card accent-blue">
+                <div class="kpi-icon blue mx-auto mb-3"><i class="fa-solid fa-location-crosshairs"></i></div>
+                <h6 class="mb-1">Step 03</h6>
+                <h2 class="fs-5 mb-2">Live 8-Stage Track</h2>
+                <p class="small text-muted mb-0">Watch your repair move stage-by-stage with auto-refreshing timeline.</p>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3 reveal delay-4">
+            <div class="card p-4 h-100 text-center kpi-card accent-green">
+                <div class="kpi-icon green mx-auto mb-3"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+                <h6 class="mb-1">Step 04</h6>
+                <h2 class="fs-5 mb-2">GST Bill &amp; Pickup</h2>
+                <p class="small text-muted mb-0">Download your itemized PDF tax invoice and drive away worry-free.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- SECTION 4: GENUINE SPARE PARTS BANNER -->
+<section class="container py-4 reveal">
+    <div class="showcase-parts-banner hero-animated-glow">
+        <div class="row align-items-center g-3 position-relative" style="z-index:2;">
+            <div class="col-lg-8">
+                <h6 class="mb-2">Inventory &amp; Quality Assurance</h6>
+                <h2 class="mb-2">100% Genuine OEM Spare Parts — Zero Hidden Charges</h2>
+                <p class="text-light opacity-75 mb-0">Every brake pad, filter, synthetic oil, and battery issued to your job is tracked in our real-time inventory ledger and automatically reflected on your GST invoice.</p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <a th:href="@{/login}" class="btn btn-accent btn-lg px-4"><i class="fa-solid fa-boxes-stacked me-2"></i>Explore Workshop</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- SECTION 5: VERIFIED REVIEWS (WITH DETAILING STUDIO IMAGE STRIP) -->
+<section class="band-navy-soft py-5"><div class="container">
+    <div class="section-hero-strip strip-detailing reveal">
+        <div>
+            <h6>Customer Voices · <span th:text="${avgRating}">4.8</span>/5.0 Average</h6>
+            <h2>Verified Ratings &amp; Reviews (<span th:text="${totalReviews}">6</span>)</h2>
+        </div>
+        <a th:href="@{/reviews}" class="btn btn-light btn-sm px-3 fw-semibold">All Reviews &amp; Rate Us <i class="fa-solid fa-arrow-right ms-1"></i></a>
+    </div>
+    <div class="row g-4">
+        <div class="col-md-6 col-lg-4 reveal" th:each="r, iter : ${topReviews}" th:classappend="'delay-' + ${(iter.index % 6) + 1}">
+            <div class="review-card d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="stars small">
+                            <i th:each="i : ${#numbers.sequence(1, 5)}" class="fa-star" th:classappend="${i <= r.rating} ? 'fa-solid' : 'fa-regular text-muted'"></i>
+                        </span>
+                        <span class="small fw-semibold text-muted" th:text="${r.rating + '.0'}">5.0</span>
+                    </div>
+                    <span class="badge bg-success-subtle text-success" th:if="${r.verified}"><i class="fa-solid fa-check-circle me-1"></i>Verified Service</span>
+                    <span class="badge bg-light text-muted border" th:unless="${r.verified}">Walk-in Review</span>
+                </div>
+                <h2 class="fs-6 mb-2" th:text="${r.title}">Review Title</h2>
+                <p class="small text-muted flex-grow-1 mb-3" th:text="${r.comment}">Review text</p>
+                <div class="d-flex justify-content-between align-items-center gap-2 pt-2 border-top small">
+                    <div class="d-flex align-items-center gap-2 min-width-0">
+                        <span class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold text-white flex-shrink-0"
+                              style="width:30px;height:30px;background:#172B4D;font-size:.78rem;" th:text="${#strings.substring(r.reviewerName,0,1)}">A</span>
+                        <div class="text-truncate">
+                            <strong class="d-block text-truncate" th:text="${r.reviewerName}">Name</strong>
+                            <span class="text-muted" th:text="${r.vehicleModel} ?: 'Vehicle Owner'">Car</span>
+                        </div>
+                    </div>
+                    <span class="text-muted text-nowrap small" th:text="${#temporals.format(r.createdAt, 'dd MMM yyyy')}">Date</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div></section>
+
+<!-- SECTION 6: SPECIALIST CONTRACTORS (WITH PRECISION WHEELS IMAGE STRIP + CARD PHOTOS) -->
+<section class="container py-4">
+    <div class="section-hero-strip strip-wheels reveal">
+        <div>
+            <h6>Extended Specialist Network</h6>
+            <h2>Certified Partner Contractors</h2>
+        </div>
+        <a th:href="@{/contractors}" class="btn btn-accent btn-sm px-3">View All Contractors <i class="fa-solid fa-arrow-right ms-1"></i></a>
+    </div>
+    <div class="row g-4">
+        <div class="col-md-6 col-lg-3 reveal" th:each="c, iter : ${topContractors}" th:classappend="'delay-' + ${(iter.index % 4) + 1}">
+            <div class="contractor-card service-card-v3 h-100">
+                <div class="service-media" style="height:132px;">
+                    <img th:src="${#strings.containsIgnoreCase(c.specialty,'EV') or #strings.containsIgnoreCase(c.specialty,'Engine') ? '/images/service-engine.jpg'
+                                : (#strings.containsIgnoreCase(c.specialty,'Paint') or #strings.containsIgnoreCase(c.specialty,'Detail') or #strings.containsIgnoreCase(c.specialty,'Glass') ? '/images/service-detailing.jpg'
+                                : (#strings.containsIgnoreCase(c.specialty,'Tyre') or #strings.containsIgnoreCase(c.specialty,'Wheel') ? '/images/service-wheels.jpg' : '/images/parts-bg.jpg'))}"
+                         th:alt="${c.companyName}" loading="lazy">
+                    <span class="badge media-badge-top" th:text="${c.availabilityStatus.displayName}">Available</span>
+                </div>
+                <div class="p-3 d-flex flex-column flex-grow-1">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <h6 class="mb-0" th:text="${c.specialty}">Specialty</h6>
+                        <span class="fw-bold small text-success"><i class="fa-solid fa-star text-warning me-1"></i><span th:text="${c.rating}">4.9</span></span>
+                    </div>
+                    <h2 class="fs-6 mb-2" th:text="${c.companyName}">Company</h2>
+                    <p class="small text-muted flex-grow-1 mb-2" th:text="${#strings.abbreviate(c.description, 80)}">Desc</p>
+                    <div class="small pt-2 border-top d-flex justify-content-between">
+                        <span><i class="fa-solid fa-location-dot text-primary me-1"></i><span th:text="${c.city}">City</span></span>
+                        <strong><span th:text="${c.completedJobs}">100</span>+ jobs</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<footer th:replace="~{fragments/layout :: publicFooter}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

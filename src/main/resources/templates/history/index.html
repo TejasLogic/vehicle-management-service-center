@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Service History')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="app-main">
+        <div th:replace="~{fragments/layout :: topbar}"></div>
+        <main class="app-content">
+            <div class="page-header">
+                <div><h1 class="page-title">Digital Service History</h1><p class="page-subtitle">Complete maintenance log, inspections, repairs, parts & invoices</p></div>
+                <form th:action="@{/history}" method="get" class="d-flex gap-2" th:if="${!#lists.isEmpty(vehicles)}">
+                    <select name="vehicleId" class="form-select form-select-sm" onchange="this.form.submit()">
+                        <option value="">All Vehicles</option>
+                        <option th:each="v : ${vehicles}" th:value="${v.id}" th:text="${v.displayName}" th:selected="${selectedVehicleId == v.id}"></option>
+                    </select>
+                </form>
+            </div>
+            <div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+                <thead><tr><th>Service ID</th><th>Date</th><th>Vehicle</th><th>Service & Reported Issue</th><th>Inspection / Repair Summary</th><th>Mechanic</th><th>Cost</th><th>Invoice</th></tr></thead>
+                <tbody>
+                <tr th:each="j : ${jobs}">
+                    <td class="fw-bold"><a th:href="@{/services/{id}(id=${j.id})}" class="text-decoration-none" th:text="${j.serviceCode}"></a></td>
+                    <td class="small" th:text="${j.serviceStartDate}"></td>
+                    <td class="small"><strong th:text="${j.vehicle.brand + ' ' + j.vehicle.model}"></strong><br><span class="text-muted" th:text="${j.vehicle.registrationNumber}"></span></td>
+                    <td class="small"><strong th:text="${j.serviceCategory.name}"></strong><br><span class="text-muted" th:text="${#strings.abbreviate(j.problemDescription, 60)}"></span></td>
+                    <td class="small" style="max-width:260px;"><span th:text="${j.repairDetails} ?: (${j.inspectionDetails} ?: 'In progress')"></span></td>
+                    <td class="small" th:text="${j.assignedMechanic != null ? j.assignedMechanic.user.fullName : '-'}"></td>
+                    <td class="fw-semibold">₹<span th:text="${#numbers.formatDecimal(j.actualCost,1,'COMMA',2,'POINT')}"></span></td>
+                    <td>
+                        <a th:if="${invoiceMap[j.id] != null}" th:href="@{/invoices/{id}(id=${invoiceMap[j.id].id})}" class="badge bg-success text-decoration-none" th:text="${invoiceMap[j.id].invoiceNumber}">INV</a>
+                        <span th:if="${invoiceMap[j.id] == null}" class="badge bg-light text-muted border">Unbilled</span>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(jobs)}"><td colspan="8" class="empty-state"><i class="fa-solid fa-clock-rotate-left"></i><p class="mb-0">No service history found.</p></td></tr>
+                </tbody>
+            </table></div></div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

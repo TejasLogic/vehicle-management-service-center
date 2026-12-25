@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Live Vehicle Tracking')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="app-main">
+        <div th:replace="~{fragments/layout :: topbar}"></div>
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <section class="hero-banner bg-garage">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div>
+                        <h6>Real-Time Repair Timeline</h6>
+                        <h1>Live Vehicle Service Tracking</h1>
+                        <p>Track repair progress across all 8 workshop stages using your Service ID.</p>
+                    </div>
+                    <span th:if="${tracking != null}" class="glass-pill px-3 py-2" id="liveIndicator">
+                        <i class="fa-solid fa-circle-dot text-success"></i> Auto-refreshing every 15s
+                    </span>
+                </div>
+            </section>
+
+            <!-- Lookup Box -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <form th:action="@{/tracking}" method="get" class="row g-2 align-items-end">
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold small">Enter Service ID</label>
+                            <input type="text" name="code" class="form-control form-control-lg" th:value="${searchCode}" placeholder="e.g., SRV-2601-104" required>
+                        </div>
+                        <div class="col-md-4">
+                            <button type="submit" class="btn btn-orange btn-lg w-100"><i class="fa-solid fa-magnifying-glass me-1"></i> Track Vehicle</button>
+                        </div>
+                    </form>
+                    <div class="mt-3" th:if="${!#lists.isEmpty(myJobs)}">
+                        <span class="small text-muted me-2">Quick select:</span>
+                        <a th:each="j : ${myJobs}" th:href="@{/tracking(code=${j.serviceCode})}"
+                           class="badge text-decoration-none me-1 mb-1"
+                           th:classappend="${searchCode == j.serviceCode} ? 'bg-warning text-dark' : 'bg-light text-dark border'"
+                           th:text="${j.serviceCode + ' (' + j.vehicle.registrationNumber + ')'}">SRV</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Result Panel -->
+            <div th:if="${tracking != null}" id="trackingPanel" th:attr="data-service-code=${tracking.serviceCode}">
+                <div class="card mb-4">
+                    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div>
+                            <span class="fs-5 fw-bold me-2" style="color:var(--navy-900);" th:text="${tracking.vehicleModel}">Model</span>
+                            <span class="badge bg-dark" th:text="${tracking.vehicleRegistration}">KA01</span>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge bg-warning text-dark fs-6" id="trackStageBadge" th:text="${tracking.currentStageDisplay}">Stage</span>
+                            <div class="small text-muted mt-1">Last updated: <span id="trackLastUpdated" th:text="${tracking.lastUpdated}">Time</span></div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3 mb-4">
+                            <div class="col-6 col-md-3"><div class="small text-muted">Service ID</div><div class="fw-bold" th:text="${tracking.serviceCode}">SRV</div></div>
+                            <div class="col-6 col-md-3"><div class="small text-muted">Assigned Mechanic</div><div class="fw-bold" id="trackMechanic" th:text="${tracking.assignedMechanic}">Mech</div></div>
+                            <div class="col-6 col-md-3"><div class="small text-muted">Start / Expected Delivery</div><div class="fw-bold"><span th:text="${tracking.serviceStartDate}">S</span> → <span id="trackEta" th:text="${tracking.expectedDeliveryDate}">E</span></div></div>
+                            <div class="col-6 col-md-3"><div class="small text-muted">Estimated Cost</div><div class="fw-bold text-success">₹<span id="trackCost" th:text="${#numbers.formatDecimal(tracking.estimatedCost,1,'COMMA',2,'POINT')}">0</span></div></div>
+                        </div>
+
+                        <!-- Progress Bar -->
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between small fw-semibold mb-1">
+                                <span>Overall Repair Progress</span>
+                                <span id="trackProgressText" th:text="${tracking.progressPercent + '%'}">0%</span>
+                            </div>
+                            <div class="progress" style="height:10px;">
+                                <div class="progress-bar bg-warning" id="trackProgressBar" th:style="'width:' + ${tracking.progressPercent} + '%'"></div>
+                            </div>
+                        </div>
+
+                        <!-- 8-Stage Visual Stepper -->
+                        <div class="tracking-stepper mt-4" id="trackStepper">
+                            <div th:each="s : ${tracking.stages}" class="track-step" th:classappend="${s.state}">
+                                <div class="step-icon"><i class="fa-solid" th:classappend="${s.icon}"></i></div>
+                                <div class="step-label" th:text="${s.label}">Stage</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-lg-5">
+                        <div class="card h-100">
+                            <div class="card-header"><i class="fa-solid fa-clipboard-list text-warning me-2"></i>Mechanic Inspection & Repair Notes</div>
+                            <div class="card-body">
+                                <h6 class="fw-bold small text-uppercase text-muted">Inspection Report</h6>
+                                <p id="trackInspection" th:text="${tracking.inspectionDetails} ?: 'Initial inspection notes will appear here once updated by the mechanic.'">Notes</p>
+                                <hr>
+                                <h6 class="fw-bold small text-uppercase text-muted">Repair Updates</h6>
+                                <p id="trackRepair" class="mb-0" th:text="${tracking.repairDetails} ?: 'Repair notes will be shared as work progresses.'">Repair</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-7">
+                        <div class="card h-100">
+                            <div class="card-header"><i class="fa-solid fa-clock-rotate-left text-primary me-2"></i>Timestamped Status History</div>
+                            <div class="card-body">
+                                <div class="history-timeline" id="trackHistory">
+                                    <div th:each="h : ${tracking.history}" class="history-item">
+                                        <div class="d-flex justify-content-between flex-wrap">
+                                            <strong th:text="${h.stageLabel}">Stage</strong>
+                                            <span class="small text-muted" th:text="${h.changedAt}">Time</span>
+                                        </div>
+                                        <div class="small text-dark" th:text="${h.notes}">Note</div>
+                                        <div class="small text-muted">Updated by: <span th:text="${h.updatedBy}">User</span></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div th:if="${tracking == null and errorMessage == null}" class="card">
+                <div class="empty-state py-5">
+                    <i class="fa-solid fa-location-crosshairs"></i>
+                    <h5 class="fw-bold text-dark">Enter a Service ID to begin live tracking</h5>
+                    <p class="mb-0">Your Service ID (like <code>SRV-2601-104</code>) is emailed and shown in your dashboard notifications after check-in.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script>
+    const panel = document.getElementById('trackingPanel');
+    if (panel) {
+        const code = panel.getAttribute('data-service-code');
+        setInterval(async () => {
+            try {
+                const res = await fetch('/api/tracking/' + encodeURIComponent(code), { headers: { 'Accept': 'application/json' } });
+                if (!res.ok) return;
+                const d = await res.json();
+                document.getElementById('trackStageBadge').textContent = d.currentStageDisplay;
+                document.getElementById('trackLastUpdated').textContent = d.lastUpdated;
+                document.getElementById('trackMechanic').textContent = d.assignedMechanic;
+                document.getElementById('trackEta').textContent = d.expectedDeliveryDate;
+                document.getElementById('trackProgressText').textContent = d.progressPercent + '%';
+                document.getElementById('trackProgressBar').style.width = d.progressPercent + '%';
+                if (d.inspectionDetails) document.getElementById('trackInspection').textContent = d.inspectionDetails;
+                if (d.repairDetails) document.getElementById('trackRepair').textContent = d.repairDetails;
+                if (d.estimatedCost != null) {
+                    document.getElementById('trackCost').textContent = Number(d.estimatedCost).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                }
+                const stepper = document.getElementById('trackStepper');
+                stepper.innerHTML = d.stages.map(s =>
+                    `<div class="track-step ${s.state}"><div class="step-icon"><i class="fa-solid ${s.icon}"></i></div><div class="step-label">${s.label}</div></div>`
+                ).join('');
+                const hist = document.getElementById('trackHistory');
+                hist.innerHTML = d.history.map(h =>
+                    `<div class="history-item"><div class="d-flex justify-content-between flex-wrap"><strong>${h.stageLabel}</strong><span class="small text-muted">${h.changedAt}</span></div><div class="small text-dark">${h.notes || ''}</div><div class="small text-muted">Updated by: ${h.updatedBy}</div></div>`
+                ).join('');
+            } catch (e) { /* silently retry on next poll */ }
+        }, 15000);
+    }
+</script>
+</body>
+</html>

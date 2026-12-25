@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Book Appointment')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="app-main">
+        <div th:replace="~{fragments/layout :: topbar}"></div>
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <div class="page-header">
+                <div><h1 class="page-title">Book Service Appointment</h1><p class="page-subtitle">Choose your vehicle, service type, and preferred time slot</p></div>
+                <a th:href="@{/appointments}" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-arrow-left me-1"></i> Back</a>
+            </div>
+            <div class="card"><div class="card-body p-4">
+                <div th:if="${#lists.isEmpty(vehicles)}" class="alert alert-warning">
+                    You have no registered vehicles yet. <a th:href="@{/vehicles/new}" class="alert-link">Register a vehicle first</a> to book an appointment.
+                </div>
+                <form th:action="@{/appointments}" th:object="${form}" method="post" th:if="${!#lists.isEmpty(vehicles)}">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small">Select Vehicle *</label>
+                            <select th:field="*{vehicleId}" class="form-select" required>
+                                <option value="">-- Choose Vehicle --</option>
+                                <option th:each="v : ${vehicles}" th:value="${v.id}" th:text="${v.displayName}"></option>
+                            </select>
+                            <div class="text-danger small" th:errors="*{vehicleId}"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small">Required Service *</label>
+                            <select th:field="*{serviceCategoryId}" class="form-select" required>
+                                <option value="">-- Choose Service Category --</option>
+                                <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name + ' (from ₹' + c.basePrice + ')'}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small">Preferred Date *</label>
+                            <input type="date" th:field="*{appointmentDate}" class="form-control" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small">Preferred Time Slot *</label>
+                            <select th:field="*{timeSlot}" class="form-select" required>
+                                <option th:each="slot : ${timeSlots}" th:value="${slot}" th:text="${slot}"></option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold small">Problem Description / Service Notes *</label>
+                            <textarea th:field="*{problemDescription}" rows="4" class="form-control" placeholder="Describe any noises, warning lights, or specific maintenance requests..." required></textarea>
+                        </div>
+                    </div>
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-orange px-4"><i class="fa-solid fa-calendar-check me-1"></i> Submit Appointment</button>
+                        <a th:href="@{/appointments}" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div></div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

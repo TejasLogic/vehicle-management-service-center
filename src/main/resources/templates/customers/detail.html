@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Customer Details')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="app-main">
+        <div th:replace="~{fragments/layout :: topbar}"></div>
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title" th:text="${customer.user.fullName}">Name</h1>
+                    <p class="page-subtitle"><span th:text="${customer.customerCode}">CUS</span> · Registered <span th:text="${customer.registrationDate}">Date</span></p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a th:href="@{/vehicles/new(customerId=${customer.id})}" class="btn btn-navy btn-sm"><i class="fa-solid fa-car me-1"></i> Add Vehicle</a>
+                    <a th:href="@{/customers/{id}/edit(id=${customer.id})}" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-pen me-1"></i> Edit</a>
+                </div>
+            </div>
+            <div class="row g-3 mb-4">
+                <div class="col-lg-4">
+                    <div class="card h-100">
+                        <div class="card-header">Contact Profile</div>
+                        <div class="card-body">
+                            <p class="mb-2"><strong>Email:</strong> <span th:text="${customer.user.email}"></span></p>
+                            <p class="mb-2"><strong>Phone:</strong> <span th:text="${customer.user.phone}"></span></p>
+                            <p class="mb-2"><strong>Address:</strong> <span th:text="${customer.address} ?: '-'"></span></p>
+                            <p class="mb-2"><strong>City / State:</strong> <span th:text="(${customer.city} ?: '') + (${customer.state} != null ? ', ' + ${customer.state} : '')"></span></p>
+                            <p class="mb-0"><strong>Status:</strong> <span class="badge" th:classappend="${customer.user.status.name() == 'ACTIVE'} ? 'bg-success' : 'bg-secondary'" th:text="${customer.user.status.displayName}"></span></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-8">
+                    <div class="card h-100">
+                        <div class="card-header">Registered Vehicles (<span th:text="${#lists.size(vehicles)}">0</span>)</div>
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead><tr><th>Reg #</th><th>Vehicle</th><th>Fuel</th><th>Mileage</th><th>Action</th></tr></thead>
+                                <tbody>
+                                <tr th:each="v : ${vehicles}">
+                                    <td class="fw-bold" th:text="${v.registrationNumber}"></td>
+                                    <td th:text="${v.brand + ' ' + v.model + ' (' + v.manufacturingYear + ')'}"></td>
+                                    <td th:text="${v.fuelType.displayName}"></td>
+                                    <td th:text="${#numbers.formatInteger(v.currentMileage, 1, 'COMMA') + ' km'}"></td>
+                                    <td><a th:href="@{/vehicles/{id}(id=${v.id})}" class="btn btn-sm btn-outline-primary">View</a></td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(vehicles)}"><td colspan="5" class="text-center text-muted py-4">No vehicles registered.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="row g-3">
+                <div class="col-lg-6">
+                    <div class="card"><div class="card-header">Service History</div>
+                        <div class="table-responsive"><table class="table mb-0"><thead><tr><th>Job #</th><th>Vehicle</th><th>Stage</th><th>Cost</th></tr></thead><tbody>
+                        <tr th:each="j : ${serviceJobs}"><td><a th:href="@{/services/{id}(id=${j.id})}" th:text="${j.serviceCode}"></a></td><td th:text="${j.vehicle.registrationNumber}"></td><td><span class="badge" th:classappend="'bg-' + ${j.currentStage.badgeClass}" th:text="${j.currentStage.displayName}"></span></td><td>₹<span th:text="${j.actualCost}"></span></td></tr>
+                        <tr th:if="${#lists.isEmpty(serviceJobs)}"><td colspan="4" class="text-center text-muted py-3">No service jobs yet.</td></tr>
+                        </tbody></table></div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="card"><div class="card-header">Invoices</div>
+                        <div class="table-responsive"><table class="table mb-0"><thead><tr><th>Invoice #</th><th>Date</th><th>Total</th><th>Status</th></tr></thead><tbody>
+                        <tr th:each="inv : ${invoices}"><td><a th:href="@{/invoices/{id}(id=${inv.id})}" th:text="${inv.invoiceNumber}"></a></td><td th:text="${inv.invoiceDate}"></td><td>₹<span th:text="${inv.grandTotal}"></span></td><td><span class="badge" th:classappend="'bg-' + ${inv.paymentStatus.badgeClass}" th:text="${inv.paymentStatus.displayName}"></span></td></tr>
+                        <tr th:if="${#lists.isEmpty(invoices)}"><td colspan="4" class="text-center text-muted py-3">No invoices yet.</td></tr>
+                        </tbody></table></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

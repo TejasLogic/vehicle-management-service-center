@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+<head th:replace="~{fragments/layout :: head('Billing & Invoices')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="app-main">
+        <div th:replace="~{fragments/layout :: topbar}"></div>
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <section class="hero-banner bg-parts">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div>
+                        <h6>Accounts &amp; Indian GST Tax Receipts</h6>
+                        <h1>Billing &amp; GST Invoices</h1>
+                        <p>Generate tax invoices, record payments, and download official PDF receipts.</p>
+                    </div>
+                    <a sec:authorize="hasRole('ADMIN')" th:href="@{/invoices/new}" class="btn btn-orange btn-sm px-3"><i class="fa-solid fa-plus me-1"></i> Create Invoice</a>
+                </div>
+            </section>
+            <div class="row g-3 mb-3" sec:authorize="hasRole('ADMIN')">
+                <div class="col-md-6"><div class="kpi-card"><div class="d-flex justify-content-between"><div><div class="kpi-label">Total Revenue Collected</div><div class="kpi-value text-success">₹<span th:text="${#numbers.formatDecimal(collectedTotal ?: 0,1,'COMMA',2,'POINT')}">0</span></div></div><div class="kpi-icon green"><i class="fa-solid fa-indian-rupee-sign"></i></div></div></div></div>
+                <div class="col-md-6"><div class="kpi-card"><div class="d-flex justify-content-between"><div><div class="kpi-label">Pending Payments</div><div class="kpi-value text-danger">₹<span th:text="${#numbers.formatDecimal(pendingTotal ?: 0,1,'COMMA',2,'POINT')}">0</span></div></div><div class="kpi-icon red"><i class="fa-solid fa-hourglass-half"></i></div></div></div></div>
+            </div>
+            <div class="card mb-3"><div class="card-body py-3">
+                <form th:action="@{/invoices}" method="get" class="row g-2 align-items-center">
+                    <div class="col-md-5"><input type="text" name="search" th:value="${search}" class="form-control" placeholder="Invoice #, customer name, or reg #"></div>
+                    <div class="col-md-4"><select name="status" class="form-select"><option value="">All Statuses</option><option th:each="s : ${statuses}" th:value="${s}" th:text="${s.displayName}" th:selected="${selectedStatus == s}"></option></select></div>
+                    <div class="col-md-3 d-flex gap-2"><button type="submit" class="btn btn-navy flex-grow-1 text-nowrap">Filter</button><a th:href="@{/invoices}" class="btn btn-outline-secondary text-nowrap">Reset</a></div>
+                </form>
+            </div></div>
+            <div class="card"><div class="table-responsive"><table class="table table-hover table-sm mb-0 align-middle">
+                <thead><tr><th>Invoice #</th><th>Customer</th><th>Vehicle</th><th class="text-end">Total</th><th class="text-end">Balance</th><th class="text-center">Status</th><th class="text-end">Actions</th></tr></thead>
+                <tbody>
+                <tr th:each="inv : ${invoices.content}">
+                    <td class="fw-bold text-nowrap"><a th:href="@{/invoices/{id}(id=${inv.id})}" class="text-decoration-none" th:text="${inv.invoiceNumber}"></a><div class="small text-muted fw-normal" th:text="${inv.invoiceDate}"></div></td>
+                    <td th:text="${inv.customer.user.fullName}"></td>
+                    <td class="text-nowrap" th:text="${inv.vehicle.registrationNumber}"></td>
+                    <td class="text-end fw-bold text-nowrap">₹<span th:text="${#numbers.formatDecimal(inv.grandTotal,1,'COMMA',2,'POINT')}"></span><div class="small text-muted fw-normal" th:text="'GST ' + ${inv.gstRate} + '%'"></div></td>
+                    <td class="text-end text-danger fw-semibold text-nowrap">₹<span th:text="${#numbers.formatDecimal(inv.balanceDue,1,'COMMA',2,'POINT')}"></span></td>
+                    <td class="text-center"><span class="badge" th:classappend="'bg-' + ${inv.paymentStatus.badgeClass}" th:text="${inv.paymentStatus.displayName}"></span></td>
+                    <td class="text-end text-nowrap">
+                        <a th:href="@{/invoices/{id}(id=${inv.id})}" class="btn btn-sm btn-navy">View</a>
+                        <a th:href="@{/invoices/{id}/pdf(id=${inv.id})}" class="btn btn-sm btn-outline-danger" title="Download PDF"><i class="fa-solid fa-file-pdf"></i></a>
+                    </td>
+                </tr>
+                <tr th:if="${invoices.totalElements == 0}"><td colspan="7" class="empty-state"><i class="fa-solid fa-file-invoice"></i><p class="mb-0">No invoices found.</p></td></tr>
+                </tbody>
+            </table></div></div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

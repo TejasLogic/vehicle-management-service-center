@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Customer Dashboard')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="app-main">
+        <div th:replace="~{fragments/layout :: topbar}"></div>
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <!-- HERO BANNER -->
+            <section class="hero-banner bg-garage">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div>
+                        <h6>Customer Garage · <span th:text="${customer.customerCode}">CUS</span></h6>
+                        <h1>Hello, <span th:text="${customer.user.fullName}">Customer</span></h1>
+                        <p>Manage your registered vehicles, book service slots, track live repairs, and review GST invoices.</p>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a th:href="@{/vehicles/new}" class="btn btn-light btn-sm px-3 fw-semibold"><i class="fa-solid fa-car me-1"></i> Add Vehicle</a>
+                        <a th:href="@{/appointments/new}" class="btn btn-orange btn-sm px-3"><i class="fa-solid fa-calendar-plus me-1"></i> Book Service</a>
+                        <a th:href="@{/reviews}" class="btn btn-outline-light btn-sm px-3"><i class="fa-solid fa-star text-warning me-1"></i> Rate Us</a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- KPIs -->
+            <section class="section-block">
+                <div class="row row-cols-2 row-cols-lg-4 g-3">
+                    <div class="col"><div class="kpi-card accent-navy"><div class="d-flex justify-content-between"><div><h6>My Vehicles</h6><div class="kpi-value" th:text="${vehicleCount}">0</div></div><div class="kpi-icon navy"><i class="fa-solid fa-car"></i></div></div></div></div>
+                    <div class="col"><div class="kpi-card accent-blue"><div class="d-flex justify-content-between"><div><h6>Upcoming Appts</h6><div class="kpi-value" th:text="${pendingAppointments}">0</div></div><div class="kpi-icon blue"><i class="fa-solid fa-calendar-check"></i></div></div></div></div>
+                    <div class="col"><div class="kpi-card accent-orange"><div class="d-flex justify-content-between"><div><h6>Active Repairs</h6><div class="kpi-value text-warning" th:text="${activeServices}">0</div></div><div class="kpi-icon orange"><i class="fa-solid fa-screwdriver-wrench"></i></div></div></div></div>
+                    <div class="col"><div class="kpi-card accent-green"><div class="d-flex justify-content-between"><div><h6>Reminders</h6><div class="kpi-value" th:text="${#lists.size(reminders)}">0</div></div><div class="kpi-icon green"><i class="fa-solid fa-bell"></i></div></div></div></div>
+                </div>
+            </section>
+
+            <!-- ACTIVE REPAIR TRACKING -->
+            <section class="section-block" th:if="${!#lists.isEmpty(activeJobs)}">
+                <div class="section-header">
+                    <div>
+                        <h6>Real-Time Bay Progress</h6>
+                        <h2>Vehicles Currently In Service</h2>
+                    </div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6" th:each="j : ${activeJobs}">
+                        <div class="card p-4 h-100">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <h6 class="mb-1" th:text="${j.serviceCode}">SRV</h6>
+                                    <h2 class="fs-5 mb-0" th:text="${j.vehicle.brand + ' ' + j.vehicle.model}">Vehicle</h2>
+                                    <div class="small text-muted" th:text="${j.vehicle.registrationNumber}">KA01</div>
+                                </div>
+                                <span class="badge" th:classappend="'bg-' + ${j.currentStage.badgeClass}" th:text="${j.currentStage.displayName}">Stage</span>
+                            </div>
+                            <div class="progress my-3" style="height:9px;">
+                                <div class="progress-bar bg-warning" th:style="'width:' + ${j.currentStage.progressPercent} + '%'"></div>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center small">
+                                <span class="text-muted">ETA: <strong th:text="${j.expectedCompletionDate} ?: 'TBD'">Date</strong></span>
+                                <a th:href="@{/tracking(code=${j.serviceCode})}" class="btn btn-sm btn-navy">Track Live <i class="fa-solid fa-arrow-right ms-1"></i></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- REMINDERS & INVOICES -->
+            <section class="section-block">
+                <div class="row g-3">
+                    <div class="col-lg-6">
+                        <div class="section-header"><div><h6>Proactive Care</h6><h2>Maintenance Recommendations</h2></div></div>
+                        <div class="card p-3">
+                            <div th:each="r : ${reminders}" class="d-flex gap-3 align-items-start border-bottom pb-3 mb-3">
+                                <div class="kpi-icon" th:classappend="${r.status.name() == 'DUE' or r.status.name() == 'OVERDUE'} ? 'red' : 'blue'"><i class="fa-solid fa-calendar-day"></i></div>
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1" th:text="${r.title}">Title</h6>
+                                    <div class="small text-muted" th:text="${r.message}">Msg</div>
+                                    <span class="badge mt-1" th:classappend="'bg-' + ${r.status.badgeClass}" th:text="${r.status.displayName}">Status</span>
+                                </div>
+                            </div>
+                            <div th:if="${#lists.isEmpty(reminders)}" class="empty-state py-4"><i class="fa-regular fa-calendar-check"></i><p class="mb-0">No upcoming maintenance reminders.</p></div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="section-header"><div><h6>Billing</h6><h2>Recent GST Invoices</h2></div><a th:href="@{/invoices}" class="small text-decoration-none">View All</a></div>
+                        <div class="card">
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0">
+                                    <thead><tr><th>Invoice #</th><th>Vehicle</th><th>Total</th><th>Status</th></tr></thead>
+                                    <tbody>
+                                    <tr th:each="inv : ${recentInvoices}">
+                                        <td><a th:href="@{/invoices/{id}(id=${inv.id})}" class="fw-semibold text-decoration-none" th:text="${inv.invoiceNumber}">INV</a></td>
+                                        <td th:text="${inv.vehicle.registrationNumber}">KA01</td>
+                                        <td class="fw-semibold">₹<span th:text="${#numbers.formatDecimal(inv.grandTotal,1,'COMMA',2,'POINT')}">0</span></td>
+                                        <td><span class="badge" th:classappend="'bg-' + ${inv.paymentStatus.badgeClass}" th:text="${inv.paymentStatus.displayName}">Status</span></td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(recentInvoices)}"><td colspan="4" class="text-center text-muted py-4">No invoices generated yet.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>
