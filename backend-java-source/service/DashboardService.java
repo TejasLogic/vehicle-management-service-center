@@ -12,6 +12,7 @@ public interface DashboardService {
     DashboardStatsDto getAdminStats();
     List<Customer> getRecentCustomers();
     List<Appointment> getRecentAppointments();
+    List<ServiceJob> getReadyForDeliveryServices();
     List<ServiceJob> getLatestCompletedServices();
     List<Invoice> getRecentInvoices();
 }

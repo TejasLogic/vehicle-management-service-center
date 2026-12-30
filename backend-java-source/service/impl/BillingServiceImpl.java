@@ -3,8 +3,10 @@ package com.vehicle.servicecenter.service.impl;
 import com.vehicle.servicecenter.dto.InvoiceFormDto;
 import com.vehicle.servicecenter.dto.PaymentFormDto;
 import com.vehicle.servicecenter.entity.*;
+import com.vehicle.servicecenter.enums.AppointmentStatus;
 import com.vehicle.servicecenter.enums.NotificationType;
 import com.vehicle.servicecenter.enums.PaymentStatus;
+import com.vehicle.servicecenter.enums.ServiceStage;
 import com.vehicle.servicecenter.exception.BusinessException;
 import com.vehicle.servicecenter.exception.DuplicateResourceException;
 import com.vehicle.servicecenter.exception.ResourceNotFoundException;
@@ -12,6 +14,7 @@ import com.vehicle.servicecenter.repository.*;
 import com.vehicle.servicecenter.security.SecurityService;
 import com.vehicle.servicecenter.service.BillingService;
 import com.vehicle.servicecenter.service.NotificationService;
+import com.vehicle.servicecenter.service.ReminderService;
 import com.vehicle.servicecenter.service.SettingService;
 import com.vehicle.servicecenter.util.InvoicePdfGenerator;
 import com.vehicle.servicecenter.util.ReferenceCodeGenerator;
@@ -33,6 +36,9 @@ public class BillingServiceImpl implements BillingService {
     private final PaymentRepository paymentRepository;
     private final ServiceJobRepository serviceJobRepository;
     private final ServicePartRepository servicePartRepository;
+    private final ServiceStatusHistoryRepository historyRepository;
+    private final AppointmentRepository appointmentRepository;
+    private final ReminderService reminderService;
     private final SettingService settingService;
     private final NotificationService notificationService;
     private final SecurityService securityService;
@@ -41,6 +47,9 @@ public class BillingServiceImpl implements BillingService {
                               PaymentRepository paymentRepository,
                               ServiceJobRepository serviceJobRepository,
                               ServicePartRepository servicePartRepository,
+                              ServiceStatusHistoryRepository historyRepository,
+                              AppointmentRepository appointmentRepository,
+                              ReminderService reminderService,
                               SettingService settingService,
                               NotificationService notificationService,
                               SecurityService securityService) {
@@ -48,6 +57,9 @@ public class BillingServiceImpl implements BillingService {
         this.paymentRepository = paymentRepository;
         this.serviceJobRepository = serviceJobRepository;
         this.servicePartRepository = servicePartRepository;
+        this.historyRepository = historyRepository;
+        this.appointmentRepository = appointmentRepository;
+        this.reminderService = reminderService;
         this.settingService = settingService;
         this.notificationService = notificationService;
         this.securityService = securityService;
@@ -194,15 +206,61 @@ public class BillingServiceImpl implements BillingService {
         payment.setPaymentDate(LocalDateTime.now());
         payment = paymentRepository.save(payment);
 
-        notificationService.notify(
-                invoice.getCustomer().getUser(),
-                NotificationType.PAYMENT_RECEIVED,
-                dto.isRefund() ? "Refund Processed" : "Payment Received",
-                (dto.isRefund() ? "Refund of ₹" : "Payment of ₹") + amount + " recorded for invoice " + invoice.getInvoiceNumber()
-                        + ". Current status: " + invoice.getPaymentStatus().getDisplayName() + ".",
-                "/invoices/" + invoice.getId(),
-                true
-        );
+        boolean autoDelivered = false;
+        ServiceJob job = invoice.getServiceJob();
+        if (!dto.isRefund() && invoice.getPaymentStatus() == PaymentStatus.PAID
+                && job != null && job.getCurrentStage() == ServiceStage.READY_FOR_DELIVERY) {
+            job.setCurrentStage(ServiceStage.DELIVERED);
+            if (job.getActualCompletionDate() == null) {
+                job.setActualCompletionDate(LocalDate.now());
+            }
+            serviceJobRepository.save(job);
+            if (job.getAppointment() != null) {
+                job.getAppointment().setStatus(AppointmentStatus.COMPLETED);
+                appointmentRepository.save(job.getAppointment());
+            }
+            historyRepository.save(new ServiceStatusHistory(
+                    job,
+                    ServiceStage.DELIVERED,
+                    "Full payment received (" + payment.getPaymentReference() + "). Status automatically updated to Paid & Delivered.",
+                    securityService.getCurrentUser()
+            ));
+            reminderService.createOrUpdateReminderAfterService(job);
+            autoDelivered = true;
+        }
+
+        if (autoDelivered) {
+            notificationService.notify(
+                    invoice.getCustomer().getUser(),
+                    NotificationType.PAYMENT_RECEIVED,
+                    "Payment Received — Vehicle Paid & Delivered!",
+                    "Full payment of ₹" + amount + " received for invoice " + invoice.getInvoiceNumber()
+                            + ". Your vehicle " + invoice.getVehicle().getRegistrationNumber()
+                            + " (" + job.getServiceCode() + ") is now marked as Paid & Delivered.",
+                    "/invoices/" + invoice.getId(),
+                    true
+            );
+            notificationService.notifyAdmins(
+                    NotificationType.PAYMENT_RECEIVED,
+                    "Paid & Delivered: " + job.getServiceCode(),
+                    "Invoice " + invoice.getInvoiceNumber() + " is fully Paid. "
+                            + invoice.getVehicle().getRegistrationNumber() + " has been updated to Paid & Delivered.",
+                    "/services/" + job.getId()
+            );
+        } else {
+            String extraNote = (!dto.isRefund() && invoice.getPaymentStatus() != PaymentStatus.PAID)
+                    ? " Balance due: ₹" + invoice.getBalanceDue() + ". Vehicle will move to Paid & Delivered once full payment is done."
+                    : "";
+            notificationService.notify(
+                    invoice.getCustomer().getUser(),
+                    NotificationType.PAYMENT_RECEIVED,
+                    dto.isRefund() ? "Refund Processed" : "Payment Received",
+                    (dto.isRefund() ? "Refund of ₹" : "Payment of ₹") + amount + " recorded for invoice " + invoice.getInvoiceNumber()
+                            + ". Current status: " + invoice.getPaymentStatus().getDisplayName() + "." + extraNote,
+                    "/invoices/" + invoice.getId(),
+                    true
+            );
+        }
         return payment;
     }
 

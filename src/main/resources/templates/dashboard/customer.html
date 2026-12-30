@@ -52,14 +52,23 @@
                                     <h2 class="fs-5 mb-0" th:text="${j.vehicle.brand + ' ' + j.vehicle.model}">Vehicle</h2>
                                     <div class="small text-muted" th:text="${j.vehicle.registrationNumber}">KA01</div>
                                 </div>
-                                <span class="badge" th:classappend="'bg-' + ${j.currentStage.badgeClass}" th:text="${j.currentStage.displayName}">Stage</span>
+                                <span class="badge" th:classappend="${j.currentStage.badgeClass == 'warning'} ? 'bg-warning text-dark' : 'bg-' + ${j.currentStage.badgeClass}" th:text="${j.currentStage.displayName}">Stage</span>
                             </div>
-                            <div class="progress my-3" style="height:9px;">
+                            <div class="d-flex flex-wrap align-items-center gap-2 small mb-2">
+                                <span class="text-muted">Payment Status:</span>
+                                <span th:if="${jobInvoiceMap[j.id] != null}" class="badge" th:classappend="${jobInvoiceMap[j.id].paymentStatus.badgeClass == 'warning'} ? 'bg-warning text-dark' : 'bg-' + ${jobInvoiceMap[j.id].paymentStatus.badgeClass}" th:text="${jobInvoiceMap[j.id].paymentStatus.displayName}">Unpaid</span>
+                                <span th:if="${jobInvoiceMap[j.id] == null}" class="badge bg-danger">Unpaid</span>
+                                <span th:if="${j.currentStage.name() == 'READY_FOR_DELIVERY'}" class="text-muted">· Pending payment before handover</span>
+                            </div>
+                            <div class="progress my-2" style="height:9px;">
                                 <div class="progress-bar bg-warning" th:style="'width:' + ${j.currentStage.progressPercent} + '%'"></div>
                             </div>
-                            <div class="d-flex justify-content-between align-items-center small">
+                            <div class="d-flex justify-content-between align-items-center small gap-2 flex-wrap">
                                 <span class="text-muted">ETA: <strong th:text="${j.expectedCompletionDate} ?: 'TBD'">Date</strong></span>
-                                <a th:href="@{/tracking(code=${j.serviceCode})}" class="btn btn-sm btn-navy">Track Live <i class="fa-solid fa-arrow-right ms-1"></i></a>
+                                <div class="d-flex gap-2">
+                                    <a th:if="${jobInvoiceMap[j.id] != null and jobInvoiceMap[j.id].paymentStatus.name() != 'PAID'}" th:href="@{/invoices/{id}(id=${jobInvoiceMap[j.id].id})}" class="btn btn-sm btn-orange">View Invoice</a>
+                                    <a th:href="@{/tracking(code=${j.serviceCode})}" class="btn btn-sm btn-navy">Track Live <i class="fa-solid fa-arrow-right ms-1"></i></a>
+                                </div>
                             </div>
                         </div>
                     </div>

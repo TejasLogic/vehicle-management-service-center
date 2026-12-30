@@ -2,9 +2,13 @@ package com.vehicle.servicecenter.controller;
 
 import com.vehicle.servicecenter.dto.ServiceJobFormDto;
 import com.vehicle.servicecenter.dto.ServiceStageUpdateDto;
+import com.vehicle.servicecenter.entity.Invoice;
 import com.vehicle.servicecenter.entity.Mechanic;
 import com.vehicle.servicecenter.entity.ServiceJob;
+import com.vehicle.servicecenter.enums.PaymentStatus;
 import com.vehicle.servicecenter.enums.ServiceStage;
+import java.util.HashMap;
+import java.util.Map;
 import com.vehicle.servicecenter.exception.BusinessException;
 import com.vehicle.servicecenter.repository.InvoiceRepository;
 import com.vehicle.servicecenter.repository.ServiceCategoryRepository;
@@ -67,7 +71,12 @@ public class ServiceJobController {
         Long mechanicId = securityService.isMechanic() ? securityService.getCurrentMechanic().getId() : null;
         Page<ServiceJob> jobs = serviceJobService.searchJobs(search, stage, customerId, mechanicId,
                 PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt")));
+        Map<Long, Invoice> invoiceMap = new HashMap<>();
+        for (ServiceJob j : jobs.getContent()) {
+            invoiceRepository.findByServiceJob_Id(j.getId()).ifPresent(inv -> invoiceMap.put(j.getId(), inv));
+        }
         model.addAttribute("jobs", jobs);
+        model.addAttribute("invoiceMap", invoiceMap);
         model.addAttribute("stages", ServiceStage.values());
         model.addAttribute("search", search);
         model.addAttribute("selectedStage", stage);
@@ -126,13 +135,17 @@ public class ServiceJobController {
         stageForm.setRepairDetails(job.getRepairDetails());
         stageForm.setLaborCost(job.getLaborCost());
 
+        Invoice invoice = invoiceRepository.findByServiceJob_Id(id).orElse(null);
+        boolean canMarkDelivered = invoice != null && invoice.getPaymentStatus() == PaymentStatus.PAID;
+
         model.addAttribute("job", job);
         model.addAttribute("stageForm", stageForm);
-        model.addAttribute("stages", ServiceStage.values());
+        model.addAttribute("stages", securityService.isMechanic() ? ServiceStage.mechanicStages() : java.util.Arrays.asList(ServiceStage.values()));
+        model.addAttribute("canMarkDelivered", canMarkDelivered);
         model.addAttribute("history", historyRepository.findByServiceJob_IdOrderByChangedAtAsc(id));
         model.addAttribute("serviceParts", servicePartRepository.findByServiceJob_IdOrderByAddedAtAsc(id));
         model.addAttribute("partsTotal", serviceJobService.calculatePartsTotal(id));
-        model.addAttribute("invoice", invoiceRepository.findByServiceJob_Id(id).orElse(null));
+        model.addAttribute("invoice", invoice);
         if (securityService.isAdmin() || securityService.isMechanic()) {
             model.addAttribute("spareParts", inventoryService.findAllParts());
         }
@@ -161,7 +174,11 @@ public class ServiceJobController {
         }
         try {
             serviceJobService.updateStage(id, stageForm);
-            ra.addFlashAttribute("successMessage", "Service progress updated to " + stageForm.getStage().getDisplayName() + ".");
+            String msg = "Service progress updated to " + stageForm.getStage().getDisplayName() + ".";
+            if (stageForm.getStage() == ServiceStage.READY_FOR_DELIVERY) {
+                msg += " Sent to Admin for delivery approval & billing.";
+            }
+            ra.addFlashAttribute("successMessage", msg);
         } catch (BusinessException ex) {
             ra.addFlashAttribute("errorMessage", ex.getMessage());
         }

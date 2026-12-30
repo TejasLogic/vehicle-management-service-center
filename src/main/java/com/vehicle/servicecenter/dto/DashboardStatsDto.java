@@ -10,6 +10,7 @@ public class DashboardStatsDto {
     private long todaysAppointments;
     private long pendingAppointments;
     private long vehiclesUnderService;
+    private long readyForDeliveryCount;
     private long completedServices;
     private BigDecimal totalRevenue = BigDecimal.ZERO;
     private BigDecimal pendingPayments = BigDecimal.ZERO;
@@ -42,6 +43,8 @@ public class DashboardStatsDto {
     public void setPendingAppointments(long pendingAppointments) { this.pendingAppointments = pendingAppointments; }
     public long getVehiclesUnderService() { return vehiclesUnderService; }
     public void setVehiclesUnderService(long vehiclesUnderService) { this.vehiclesUnderService = vehiclesUnderService; }
+    public long getReadyForDeliveryCount() { return readyForDeliveryCount; }
+    public void setReadyForDeliveryCount(long readyForDeliveryCount) { this.readyForDeliveryCount = readyForDeliveryCount; }
     public long getCompletedServices() { return completedServices; }
     public void setCompletedServices(long completedServices) { this.completedServices = completedServices; }
     public BigDecimal getTotalRevenue() { return totalRevenue; }

@@ -41,6 +41,7 @@ public class ServiceJobServiceImpl implements ServiceJobService {
     private final MechanicRepository mechanicRepository;
     private final ServiceCategoryRepository serviceCategoryRepository;
     private final SparePartRepository sparePartRepository;
+    private final InvoiceRepository invoiceRepository;
     private final InventoryService inventoryService;
     private final NotificationService notificationService;
     private final ReminderService reminderService;
@@ -54,6 +55,7 @@ public class ServiceJobServiceImpl implements ServiceJobService {
                                  MechanicRepository mechanicRepository,
                                  ServiceCategoryRepository serviceCategoryRepository,
                                  SparePartRepository sparePartRepository,
+                                 InvoiceRepository invoiceRepository,
                                  InventoryService inventoryService,
                                  NotificationService notificationService,
                                  ReminderService reminderService,
@@ -66,6 +68,7 @@ public class ServiceJobServiceImpl implements ServiceJobService {
         this.mechanicRepository = mechanicRepository;
         this.serviceCategoryRepository = serviceCategoryRepository;
         this.sparePartRepository = sparePartRepository;
+        this.invoiceRepository = invoiceRepository;
         this.inventoryService = inventoryService;
         this.notificationService = notificationService;
         this.reminderService = reminderService;
@@ -213,10 +216,26 @@ public class ServiceJobServiceImpl implements ServiceJobService {
             if (job.getAssignedMechanic() == null || !job.getAssignedMechanic().getId().equals(currentMech.getId())) {
                 throw new AccessDeniedException("You can only update jobs assigned to you.");
             }
+            if (job.getCurrentStage() == ServiceStage.DELIVERED) {
+                throw new BusinessException("This vehicle has already been paid and delivered and cannot be modified by a mechanic.");
+            }
+            if (dto.getStage() == ServiceStage.DELIVERED) {
+                throw new BusinessException("Mechanics cannot mark a vehicle as Delivered. Please update the status to Ready For Delivery so Admin can approve billing and complete delivery.");
+            }
         } else if (!securityService.isAdmin()) {
             throw new AccessDeniedException("Only Admin or assigned Mechanic can update service progress.");
         }
 
+        Optional<Invoice> invoiceOpt = invoiceRepository.findByServiceJob_Id(job.getId());
+        if (dto.getStage() == ServiceStage.DELIVERED) {
+            if (invoiceOpt.isEmpty() || invoiceOpt.get().getPaymentStatus() != PaymentStatus.PAID) {
+                String currentPayStatus = invoiceOpt.map(i -> i.getPaymentStatus().getDisplayName())
+                        .orElse("Unpaid (Invoice not generated)");
+                throw new BusinessException("Cannot mark vehicle as Paid & Delivered until the invoice is generated and fully Paid. Current payment status: " + currentPayStatus + ".");
+            }
+        }
+
+        ServiceStage previousStage = job.getCurrentStage();
         job.setCurrentStage(dto.getStage());
         if (dto.getInspectionDetails() != null && !dto.getInspectionDetails().isBlank()) {
             job.setInspectionDetails(dto.getInspectionDetails().trim());
@@ -231,10 +250,10 @@ public class ServiceJobServiceImpl implements ServiceJobService {
             if (job.getActualCompletionDate() == null) {
                 job.setActualCompletionDate(LocalDate.now());
             }
-            if (job.getAppointment() != null) {
-                job.getAppointment().setStatus(AppointmentStatus.COMPLETED);
-                appointmentRepository.save(job.getAppointment());
-            }
+        }
+        if (dto.getStage() == ServiceStage.DELIVERED && job.getAppointment() != null) {
+            job.getAppointment().setStatus(AppointmentStatus.COMPLETED);
+            appointmentRepository.save(job.getAppointment());
         }
 
         recalculateJobCost(job);
@@ -242,26 +261,52 @@ public class ServiceJobServiceImpl implements ServiceJobService {
 
         String note = (dto.getNotes() != null && !dto.getNotes().isBlank())
                 ? dto.getNotes().trim()
-                : "Updated stage to " + dto.getStage().getDisplayName();
+                : (dto.getStage() == ServiceStage.READY_FOR_DELIVERY
+                    ? "Marked Ready For Delivery — awaiting Admin approval and customer payment."
+                    : "Updated stage to " + dto.getStage().getDisplayName());
         historyRepository.save(new ServiceStatusHistory(job, dto.getStage(), note, actor));
 
-        NotificationType notifType = dto.getStage() == ServiceStage.READY_FOR_DELIVERY
-                ? NotificationType.READY_FOR_DELIVERY
-                : NotificationType.SERVICE_UPDATE;
-        notificationService.notify(
-                job.getCustomer().getUser(),
-                notifType,
-                dto.getStage() == ServiceStage.READY_FOR_DELIVERY
-                        ? "Vehicle Ready for Delivery!"
-                        : "Service Update: " + dto.getStage().getDisplayName(),
-                "Your vehicle " + job.getVehicle().getRegistrationNumber() + " (" + job.getServiceCode() + ") is now at stage: "
-                        + dto.getStage().getDisplayName() + ". " + note,
-                "/tracking?code=" + job.getServiceCode(),
-                true
-        );
+        String payStatusLabel = invoiceOpt.map(i -> i.getPaymentStatus().getDisplayName()).orElse("Unpaid");
 
-        if (dto.getStage() == ServiceStage.DELIVERED || dto.getStage() == ServiceStage.READY_FOR_DELIVERY) {
+        if (dto.getStage() == ServiceStage.READY_FOR_DELIVERY) {
+            if (previousStage != ServiceStage.READY_FOR_DELIVERY || securityService.isMechanic()) {
+                String adminMsg = actor.getFullName() + " marked " + job.getVehicle().getRegistrationNumber()
+                        + " (" + job.getServiceCode() + ") as Ready For Delivery. Payment status: "
+                        + payStatusLabel + (invoiceOpt.isEmpty() ? " (invoice not yet generated)." : ".")
+                        + " Please review and complete billing/payment to release delivery.";
+                notificationService.notifyAdmins(
+                        NotificationType.READY_FOR_DELIVERY,
+                        "Ready for Delivery Approval: " + job.getServiceCode(),
+                        adminMsg,
+                        "/services/" + job.getId()
+                );
+            }
+            notificationService.notify(
+                    job.getCustomer().getUser(),
+                    NotificationType.READY_FOR_DELIVERY,
+                    "Vehicle Ready for Delivery — Pending Payment",
+                    "Your vehicle " + job.getVehicle().getRegistrationNumber() + " (" + job.getServiceCode()
+                            + ") is Ready For Delivery. Current payment status: " + payStatusLabel
+                            + ". Once payment is completed, your status will update to Paid & Delivered. " + note,
+                    "/tracking?code=" + job.getServiceCode(),
+                    true
+            );
             reminderService.createOrUpdateReminderAfterService(job);
+        } else {
+            notificationService.notify(
+                    job.getCustomer().getUser(),
+                    NotificationType.SERVICE_UPDATE,
+                    dto.getStage() == ServiceStage.DELIVERED
+                            ? "Vehicle Paid & Delivered!"
+                            : "Service Update: " + dto.getStage().getDisplayName(),
+                    "Your vehicle " + job.getVehicle().getRegistrationNumber() + " (" + job.getServiceCode() + ") is now at stage: "
+                            + dto.getStage().getDisplayName() + ". " + note,
+                    "/tracking?code=" + job.getServiceCode(),
+                    true
+            );
+            if (dto.getStage() == ServiceStage.DELIVERED) {
+                reminderService.createOrUpdateReminderAfterService(job);
+            }
         }
         return job;
     }
@@ -394,6 +439,26 @@ public class ServiceJobServiceImpl implements ServiceJobService {
         dto.setInspectionDetails(job.getInspectionDetails());
         dto.setRepairDetails(job.getRepairDetails());
         dto.setLastUpdated(job.getUpdatedAt() != null ? job.getUpdatedAt().format(DT_FMT) : "-");
+
+        Optional<Invoice> invoiceOpt = invoiceRepository.findByServiceJob_Id(job.getId());
+        if (invoiceOpt.isPresent()) {
+            Invoice inv = invoiceOpt.get();
+            dto.setHasInvoice(true);
+            dto.setPaymentStatus(inv.getPaymentStatus().name());
+            dto.setPaymentStatusDisplay(inv.getPaymentStatus().getDisplayName());
+            dto.setPaymentStatusBadge(inv.getPaymentStatus().getBadgeClass());
+            dto.setPaidAndDelivered(job.getCurrentStage() == ServiceStage.DELIVERED && inv.getPaymentStatus() == PaymentStatus.PAID);
+            if (!securityService.isMechanic()) {
+                dto.setInvoiceId(inv.getId());
+            }
+        } else {
+            dto.setHasInvoice(false);
+            dto.setPaymentStatus(PaymentStatus.UNPAID.name());
+            dto.setPaymentStatusDisplay(PaymentStatus.UNPAID.getDisplayName());
+            dto.setPaymentStatusBadge(PaymentStatus.UNPAID.getBadgeClass());
+            dto.setPaidAndDelivered(false);
+            dto.setInvoiceId(null);
+        }
 
         List<TrackingResponseDto.StageEventDto> stages = new ArrayList<>();
         int currentOrder = job.getCurrentStage().getOrder();

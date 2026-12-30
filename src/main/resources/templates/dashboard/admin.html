@@ -50,9 +50,10 @@
                         <h2>Service Throughput &amp; Financial Health</h2>
                     </div>
                 </div>
-                <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-3">
+                <div class="row row-cols-2 row-cols-md-3 row-cols-xl-6 g-3">
                     <div class="col"><div class="kpi-card accent-orange"><div class="d-flex justify-content-between align-items-start"><div><h6>Under Service</h6><div class="kpi-value" th:text="${stats.vehiclesUnderService}">0</div></div><div class="kpi-icon orange"><i class="fa-solid fa-screwdriver-wrench"></i></div></div></div></div>
-                    <div class="col"><div class="kpi-card accent-green"><div class="d-flex justify-content-between align-items-start"><div><h6>Completed</h6><div class="kpi-value" th:text="${stats.completedServices}">0</div></div><div class="kpi-icon green"><i class="fa-solid fa-circle-check"></i></div></div></div></div>
+                    <div class="col"><a href="#deliveryApprovalSection" class="text-decoration-none"><div class="kpi-card accent-amber"><div class="d-flex justify-content-between align-items-start"><div><h6>Ready Approval</h6><div class="kpi-value text-warning" th:text="${stats.readyForDeliveryCount}">0</div></div><div class="kpi-icon amber"><i class="fa-solid fa-clipboard-check"></i></div></div></div></a></div>
+                    <div class="col"><div class="kpi-card accent-green"><div class="d-flex justify-content-between align-items-start"><div><h6>Paid &amp; Delivered</h6><div class="kpi-value" th:text="${stats.completedServices}">0</div></div><div class="kpi-icon green"><i class="fa-solid fa-circle-check"></i></div></div></div></div>
                     <div class="col"><div class="kpi-card accent-green"><div class="d-flex justify-content-between align-items-start"><div><h6>Total Revenue</h6><div class="kpi-value fs-4">₹<span th:text="${#numbers.formatDecimal(stats.totalRevenue, 1, 'COMMA', 0, 'POINT')}">0</span></div></div><div class="kpi-icon green"><i class="fa-solid fa-indian-rupee-sign"></i></div></div></div></div>
                     <div class="col"><div class="kpi-card accent-red"><div class="d-flex justify-content-between align-items-start"><div><h6>Pending Dues</h6><div class="kpi-value fs-4 text-danger">₹<span th:text="${#numbers.formatDecimal(stats.pendingPayments, 1, 'COMMA', 0, 'POINT')}">0</span></div></div><div class="kpi-icon red"><i class="fa-solid fa-wallet"></i></div></div></div></div>
                     <div class="col"><a th:href="@{/inventory(lowStock=true)}" class="text-decoration-none"><div class="kpi-card accent-red"><div class="d-flex justify-content-between align-items-start"><div><h6>Low Stock</h6><div class="kpi-value text-danger" th:text="${stats.lowStockParts}">0</div></div><div class="kpi-icon red"><i class="fa-solid fa-triangle-exclamation"></i></div></div></div></a></div>
@@ -107,7 +108,53 @@
                 </div>
             </section>
 
-            <!-- SECTION 5: RECENT ACTIVITY HUB -->
+            <!-- SECTION 5: ADMIN DELIVERY APPROVAL QUEUE -->
+            <section class="section-block" id="deliveryApprovalSection">
+                <div class="section-header">
+                    <div>
+                        <h6>Admin Approval Required</h6>
+                        <h2>Ready For Delivery — Pending Payment &amp; Handover</h2>
+                    </div>
+                    <span class="badge bg-warning text-dark fs-6" th:text="${#lists.size(readyForDeliveryJobs)} + ' Pending'">0 Pending</span>
+                </div>
+                <div class="card border-warning">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                            <tr><th>Service ID</th><th>Vehicle</th><th>Customer</th><th>Mechanic</th><th>Stage</th><th>Payment Status</th><th class="text-end">Action</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="j : ${readyForDeliveryJobs}">
+                                <td class="fw-bold"><a th:href="@{/services/{id}(id=${j.id})}" class="text-decoration-none" th:text="${j.serviceCode}">SRV</a></td>
+                                <td><div class="fw-semibold" th:text="${j.vehicle.brand + ' ' + j.vehicle.model}">Model</div><div class="small text-muted" th:text="${j.vehicle.registrationNumber}">KA01</div></td>
+                                <td th:text="${j.customer.user.fullName}">Customer</td>
+                                <td th:text="${j.assignedMechanic != null ? j.assignedMechanic.user.fullName : 'Unassigned'}">Mechanic</td>
+                                <td><span class="badge bg-warning text-dark" th:text="${j.currentStage.displayName}">Ready For Delivery</span></td>
+                                <td>
+                                    <th:block th:if="${jobInvoiceMap[j.id] != null}">
+                                        <span class="badge" th:classappend="${jobInvoiceMap[j.id].paymentStatus.badgeClass == 'warning'} ? 'bg-warning text-dark' : 'bg-' + ${jobInvoiceMap[j.id].paymentStatus.badgeClass}" th:text="${jobInvoiceMap[j.id].paymentStatus.displayName}">Unpaid</span>
+                                        <div class="small text-danger fw-semibold" th:if="${jobInvoiceMap[j.id].balanceDue.signum() > 0}">Due: ₹<span th:text="${#numbers.formatDecimal(jobInvoiceMap[j.id].balanceDue,1,'COMMA',2,'POINT')}">0</span></div>
+                                    </th:block>
+                                    <th:block th:if="${jobInvoiceMap[j.id] == null}">
+                                        <span class="badge bg-danger">Unpaid</span>
+                                        <div class="small text-muted">No invoice yet</div>
+                                    </th:block>
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <a th:href="@{/services/{id}(id=${j.id})}" class="btn btn-sm btn-outline-dark me-1">Review</a>
+                                    <a th:if="${jobInvoiceMap[j.id] == null}" th:href="@{/invoices/new(jobId=${j.id})}" class="btn btn-sm btn-orange"><i class="fa-solid fa-file-invoice-dollar me-1"></i> Create Invoice</a>
+                                    <a th:if="${jobInvoiceMap[j.id] != null and jobInvoiceMap[j.id].paymentStatus.name() != 'PAID'}" th:href="@{/invoices/{id}(id=${jobInvoiceMap[j.id].id})}" class="btn btn-sm btn-success"><i class="fa-solid fa-indian-rupee-sign me-1"></i> Collect Payment</a>
+                                    <a th:if="${jobInvoiceMap[j.id] != null and jobInvoiceMap[j.id].paymentStatus.name() == 'PAID'}" th:href="@{/invoices/{id}(id=${jobInvoiceMap[j.id].id})}" class="btn btn-sm btn-navy">View Invoice</a>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(readyForDeliveryJobs)}"><td colspan="7" class="text-center text-muted py-4"><i class="fa-solid fa-circle-check text-success me-1"></i> No vehicles awaiting delivery approval right now.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 6: RECENT ACTIVITY HUB -->
             <section class="section-block">
                 <div class="section-header">
                     <div>
@@ -163,20 +210,23 @@
                     <div class="col-lg-6">
                         <div class="card h-100">
                             <div class="card-header d-flex justify-content-between align-items-center">
-                                <span><i class="fa-solid fa-circle-check text-success me-2"></i>Latest Completed Services</span>
+                                <span><i class="fa-solid fa-circle-check text-success me-2"></i>Latest Paid &amp; Delivered Services</span>
                                 <a th:href="@{/services}" class="small text-decoration-none">All Jobs</a>
                             </div>
                             <div class="table-responsive">
                                 <table class="table table-hover mb-0">
-                                    <thead><tr><th>Job #</th><th>Vehicle</th><th>Service</th><th>Stage</th></tr></thead>
+                                    <thead><tr><th>Job #</th><th>Vehicle</th><th>Stage</th><th>Payment</th></tr></thead>
                                     <tbody>
                                     <tr th:each="j : ${completedServices}">
                                         <td><a th:href="@{/services/{id}(id=${j.id})}" class="fw-semibold text-decoration-none" th:text="${j.serviceCode}">SRV</a></td>
                                         <td th:text="${j.vehicle.displayName}">Car</td>
-                                        <td th:text="${j.serviceCategory.name}">Cat</td>
-                                        <td><span class="badge bg-success" th:text="${j.currentStage.displayName}">Done</span></td>
+                                        <td><span class="badge bg-success" th:text="${j.currentStage.displayName}">Paid &amp; Delivered</span></td>
+                                        <td>
+                                            <span th:if="${jobInvoiceMap[j.id] != null}" class="badge" th:classappend="${jobInvoiceMap[j.id].paymentStatus.badgeClass == 'warning'} ? 'bg-warning text-dark' : 'bg-' + ${jobInvoiceMap[j.id].paymentStatus.badgeClass}" th:text="${jobInvoiceMap[j.id].paymentStatus.displayName}">Paid</span>
+                                            <span th:if="${jobInvoiceMap[j.id] == null}" class="badge bg-danger">Unpaid</span>
+                                        </td>
                                     </tr>
-                                    <tr th:if="${#lists.isEmpty(completedServices)}"><td colspan="4" class="text-center text-muted py-4">No completed services yet.</td></tr>
+                                    <tr th:if="${#lists.isEmpty(completedServices)}"><td colspan="4" class="text-center text-muted py-4">No paid &amp; delivered services yet.</td></tr>
                                     </tbody>
                                 </table>
                             </div>

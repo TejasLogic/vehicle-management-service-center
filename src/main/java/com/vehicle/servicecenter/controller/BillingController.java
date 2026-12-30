@@ -143,7 +143,16 @@ public class BillingController {
         }
         try {
             billingService.recordPayment(id, paymentForm);
-            ra.addFlashAttribute("successMessage", paymentForm.isRefund() ? "Refund recorded successfully." : "Payment recorded successfully.");
+            Invoice updated = billingService.findById(id);
+            if (paymentForm.isRefund()) {
+                ra.addFlashAttribute("successMessage", "Refund recorded successfully. Payment status: " + updated.getPaymentStatus().getDisplayName() + ".");
+            } else if (updated.getPaymentStatus() == PaymentStatus.PAID && updated.getServiceJob().getCurrentStage() == com.vehicle.servicecenter.enums.ServiceStage.DELIVERED) {
+                ra.addFlashAttribute("successMessage", "Full payment recorded! Invoice is now Paid and vehicle status updated to Paid & Delivered.");
+            } else if (updated.getPaymentStatus() == PaymentStatus.PAID) {
+                ra.addFlashAttribute("successMessage", "Full payment recorded! Invoice is now Paid. Vehicle will move to Paid & Delivered once ready for delivery.");
+            } else {
+                ra.addFlashAttribute("successMessage", "Partial payment recorded. Status: " + updated.getPaymentStatus().getDisplayName() + " — Balance due: ₹" + updated.getBalanceDue() + ". Vehicle remains awaiting full payment.");
+            }
         } catch (BusinessException ex) {
             ra.addFlashAttribute("errorMessage", ex.getMessage());
         }

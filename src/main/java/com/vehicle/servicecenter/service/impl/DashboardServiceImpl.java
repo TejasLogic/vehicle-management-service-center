@@ -23,7 +23,7 @@ import java.util.Set;
 @Service
 public class DashboardServiceImpl implements DashboardService {
 
-    private static final Set<ServiceStage> COMPLETED_STAGES = Set.of(ServiceStage.READY_FOR_DELIVERY, ServiceStage.DELIVERED);
+    private static final Set<ServiceStage> COMPLETED_STAGES = Set.of(ServiceStage.DELIVERED);
     private static final DateTimeFormatter MONTH_FMT = DateTimeFormatter.ofPattern("MMM yy");
     private static final DateTimeFormatter DAY_FMT = DateTimeFormatter.ofPattern("EEE dd");
 
@@ -65,6 +65,7 @@ public class DashboardServiceImpl implements DashboardService {
         dto.setTodaysAppointments(appointmentRepository.countByAppointmentDate(today));
         dto.setPendingAppointments(appointmentRepository.countByStatus(AppointmentStatus.PENDING));
         dto.setVehiclesUnderService(serviceJobRepository.countByCurrentStageNotIn(COMPLETED_STAGES));
+        dto.setReadyForDeliveryCount(serviceJobRepository.countByCurrentStage(ServiceStage.READY_FOR_DELIVERY));
         dto.setCompletedServices(serviceJobRepository.countByCurrentStageIn(COMPLETED_STAGES));
         BigDecimal totalRev = invoiceRepository.sumTotalRevenueCollected();
         BigDecimal pendingPay = invoiceRepository.sumPendingPayments();
@@ -134,6 +135,11 @@ public class DashboardServiceImpl implements DashboardService {
     @Override
     public List<Appointment> getRecentAppointments() {
         return appointmentRepository.findTop5ByOrderByCreatedAtDesc();
+    }
+
+    @Override
+    public List<ServiceJob> getReadyForDeliveryServices() {
+        return serviceJobRepository.findByCurrentStageOrderByUpdatedAtDesc(ServiceStage.READY_FOR_DELIVERY);
     }
 
     @Override

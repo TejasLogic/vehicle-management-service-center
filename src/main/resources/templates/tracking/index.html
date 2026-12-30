@@ -53,11 +53,19 @@
                             <span class="badge bg-dark" th:text="${tracking.vehicleRegistration}">KA01</span>
                         </div>
                         <div class="text-end">
-                            <span class="badge bg-warning text-dark fs-6" id="trackStageBadge" th:text="${tracking.currentStageDisplay}">Stage</span>
+                            <span class="badge fs-6" th:classappend="${tracking.paidAndDelivered} ? 'bg-success' : 'bg-warning text-dark'" id="trackStageBadge" th:text="${tracking.currentStageDisplay}">Stage</span>
+                            <span class="badge fs-6 ms-1" th:classappend="${tracking.paymentStatusBadge == 'warning'} ? 'bg-warning text-dark' : 'bg-' + ${tracking.paymentStatusBadge}" id="trackPaymentBadge" th:text="'Payment: ' + ${tracking.paymentStatusDisplay}">Payment: Unpaid</span>
                             <div class="small text-muted mt-1">Last updated: <span id="trackLastUpdated" th:text="${tracking.lastUpdated}">Time</span></div>
                         </div>
                     </div>
                     <div class="card-body">
+                        <div id="trackPaymentBanner" th:if="${tracking.currentStage == 'READY_FOR_DELIVERY' and !tracking.paidAndDelivered}" class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <div class="small"><strong>Ready For Delivery — Awaiting Payment:</strong> Current payment status is <strong th:text="${tracking.paymentStatusDisplay}">Unpaid</strong>. Status will change to <strong>Paid &amp; Delivered</strong> once payment is completed.</div>
+                            <a th:if="${tracking.invoiceId != null}" th:href="@{/invoices/{id}(id=${tracking.invoiceId})}" class="btn btn-sm btn-navy">View Invoice</a>
+                        </div>
+                        <div id="trackDeliveredBanner" th:if="${tracking.paidAndDelivered}" class="alert alert-success small mb-3">
+                            <i class="fa-solid fa-circle-check me-1"></i> <strong>Paid &amp; Delivered!</strong> Payment completed and vehicle delivery confirmed.
+                        </div>
                         <div class="row g-3 mb-4">
                             <div class="col-6 col-md-3"><div class="small text-muted">Service ID</div><div class="fw-bold" th:text="${tracking.serviceCode}">SRV</div></div>
                             <div class="col-6 col-md-3"><div class="small text-muted">Assigned Mechanic</div><div class="fw-bold" id="trackMechanic" th:text="${tracking.assignedMechanic}">Mech</div></div>
@@ -147,7 +155,14 @@
                 const res = await fetch('/api/tracking/' + encodeURIComponent(code), { headers: { 'Accept': 'application/json' } });
                 if (!res.ok) return;
                 const d = await res.json();
-                document.getElementById('trackStageBadge').textContent = d.currentStageDisplay;
+                const stageBadge = document.getElementById('trackStageBadge');
+                stageBadge.textContent = d.currentStageDisplay;
+                stageBadge.className = 'badge fs-6 ' + (d.paidAndDelivered ? 'bg-success' : 'bg-warning text-dark');
+                const payBadge = document.getElementById('trackPaymentBadge');
+                if (payBadge && d.paymentStatusDisplay) {
+                    payBadge.textContent = 'Payment: ' + d.paymentStatusDisplay;
+                    payBadge.className = 'badge fs-6 ms-1 ' + (d.paymentStatusBadge === 'warning' ? 'bg-warning text-dark' : 'bg-' + safeClass(d.paymentStatusBadge));
+                }
                 document.getElementById('trackLastUpdated').textContent = d.lastUpdated;
                 document.getElementById('trackMechanic').textContent = d.assignedMechanic;
                 document.getElementById('trackEta').textContent = d.expectedDeliveryDate;

@@ -16,6 +16,7 @@ import java.util.Optional;
 public interface ServiceJobRepository extends JpaRepository<ServiceJob, Long> {
     Optional<ServiceJob> findByServiceCodeIgnoreCase(String serviceCode);
     Optional<ServiceJob> findByAppointment_Id(Long appointmentId);
+    long countByCurrentStage(ServiceStage stage);
     long countByCurrentStageIn(Collection<ServiceStage> stages);
     long countByCurrentStageNotIn(Collection<ServiceStage> stages);
     long countByCustomer_Id(Long customerId);
@@ -29,6 +30,7 @@ public interface ServiceJobRepository extends JpaRepository<ServiceJob, Long> {
     List<ServiceJob> findByCustomer_IdOrderByCreatedAtDesc(Long customerId);
     List<ServiceJob> findByVehicle_IdOrderByServiceStartDateDescCreatedAtDesc(Long vehicleId);
     List<ServiceJob> findByAssignedMechanic_IdOrderByCreatedAtDesc(Long mechanicId);
+    List<ServiceJob> findByCurrentStageOrderByUpdatedAtDesc(ServiceStage stage);
     List<ServiceJob> findTop5ByCurrentStageInOrderByUpdatedAtDesc(Collection<ServiceStage> stages);
     List<ServiceJob> findByServiceStartDateBetweenOrderByServiceStartDateDesc(LocalDate start, LocalDate end);
     List<ServiceJob> findByServiceStartDateBetweenAndServiceCategory_IdOrderByServiceStartDateDesc(LocalDate start, LocalDate end, Long categoryId);

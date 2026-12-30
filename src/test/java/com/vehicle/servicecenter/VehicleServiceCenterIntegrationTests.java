@@ -45,6 +45,8 @@ class VehicleServiceCenterIntegrationTests {
     @Autowired private ServiceJobRepository serviceJobRepository;
     @Autowired private ServiceStatusHistoryRepository historyRepository;
     @Autowired private InvoiceRepository invoiceRepository;
+    @Autowired private NotificationRepository notificationRepository;
+    @Autowired private UserRepository userRepository;
 
     @Test
     void contextLoadsAndDemoDataSeeded() {
@@ -325,5 +327,94 @@ class VehicleServiceCenterIntegrationTests {
         mockMvc.perform(get("/appointments")).andExpect(status().isForbidden());
         Long invId = invoiceRepository.findAll().get(0).getId();
         mockMvc.perform(get("/invoices/" + invId + "/pdf")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithUserDetails("vikram@autocare.com")
+    void mechanicCannotMarkDeliveredAndReadyForDeliveryNotifiesAdmin() throws Exception {
+        ServiceJob job = serviceJobRepository.findByServiceCodeIgnoreCase("SRV-2601-103").orElseThrow();
+
+        // Direct service attempt to set DELIVERED must fail
+        ServiceStageUpdateDto deliveredDto = new ServiceStageUpdateDto();
+        deliveredDto.setStage(ServiceStage.DELIVERED);
+        assertThatThrownBy(() -> serviceJobService.updateStage(job.getId(), deliveredDto))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("Mechanics cannot mark a vehicle as Delivered");
+
+        // Updating to READY_FOR_DELIVERY succeeds and notifies Admin
+        User admin = userRepository.findByEmailIgnoreCase("admin@autocare.com").orElseThrow();
+        long adminNotifsBefore = notificationRepository.countByUser_IdAndReadFalse(admin.getId());
+        ServiceStageUpdateDto readyDto = new ServiceStageUpdateDto();
+        readyDto.setStage(ServiceStage.READY_FOR_DELIVERY);
+        readyDto.setNotes("Repairs complete and road tested.");
+        serviceJobService.updateStage(job.getId(), readyDto);
+
+        assertThat(serviceJobService.findById(job.getId()).getCurrentStage()).isEqualTo(ServiceStage.READY_FOR_DELIVERY);
+        assertThat(notificationRepository.countByUser_IdAndReadFalse(admin.getId())).isGreaterThan(adminNotifsBefore);
+
+        // Tracking API reports UNPAID until invoice is paid
+        TrackingResponseDto tracking = serviceJobService.buildTrackingResponse("SRV-2601-103");
+        assertThat(tracking.getPaymentStatus()).isEqualTo("UNPAID");
+        assertThat(tracking.isPaidAndDelivered()).isFalse();
+        assertThat(tracking.getInvoiceId()).isNull(); // hidden from mechanic
+
+        // Mechanic job detail dropdown must NOT include DELIVERED option (run MockMvc last because it clears SecurityContext)
+        mockMvc.perform(get("/services/" + job.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("value=\"DELIVERED\""))));
+    }
+
+    @Test
+    @WithUserDetails("admin@autocare.com")
+    void deliveryBlockedUntilPaidAndAutoDeliveredOnFullPayment() throws Exception {
+        ServiceJob job = serviceJobRepository.findByServiceCodeIgnoreCase("SRV-2601-103").orElseThrow();
+
+        // Move job to READY_FOR_DELIVERY (still unbilled -> UNPAID)
+        ServiceStageUpdateDto readyDto = new ServiceStageUpdateDto();
+        readyDto.setStage(ServiceStage.READY_FOR_DELIVERY);
+        serviceJobService.updateStage(job.getId(), readyDto);
+
+        // Admin cannot manually mark DELIVERED without a paid invoice
+        ServiceStageUpdateDto deliveredDto = new ServiceStageUpdateDto();
+        deliveredDto.setStage(ServiceStage.DELIVERED);
+        assertThatThrownBy(() -> serviceJobService.updateStage(job.getId(), deliveredDto))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("Paid & Delivered");
+
+        // Create invoice -> still UNPAID and still READY_FOR_DELIVERY
+        InvoiceFormDto invDto = new InvoiceFormDto();
+        invDto.setServiceJobId(job.getId());
+        invDto.setLaborCharges(new BigDecimal("3500.00"));
+        invDto.setGstRate(new BigDecimal("18.00"));
+        Invoice inv = billingService.createInvoice(invDto);
+        assertThat(inv.getPaymentStatus()).isEqualTo(PaymentStatus.UNPAID);
+        assertThat(serviceJobService.findById(job.getId()).getCurrentStage()).isEqualTo(ServiceStage.READY_FOR_DELIVERY);
+
+        // Still blocked after partial payment
+        PaymentFormDto partial = new PaymentFormDto();
+        partial.setAmount(new BigDecimal("1000.00"));
+        partial.setPaymentMethod(PaymentMethod.UPI);
+        billingService.recordPayment(inv.getId(), partial);
+        assertThat(billingService.findById(inv.getId()).getPaymentStatus()).isEqualTo(PaymentStatus.PARTIALLY_PAID);
+        assertThat(serviceJobService.findById(job.getId()).getCurrentStage()).isEqualTo(ServiceStage.READY_FOR_DELIVERY);
+        assertThatThrownBy(() -> serviceJobService.updateStage(job.getId(), deliveredDto))
+                .isInstanceOf(BusinessException.class);
+
+        // Full payment automatically transitions job to DELIVERED (Paid & Delivered)
+        PaymentFormDto balance = new PaymentFormDto();
+        balance.setAmount(billingService.findById(inv.getId()).getBalanceDue());
+        balance.setPaymentMethod(PaymentMethod.CARD);
+        billingService.recordPayment(inv.getId(), balance);
+
+        assertThat(billingService.findById(inv.getId()).getPaymentStatus()).isEqualTo(PaymentStatus.PAID);
+        assertThat(serviceJobService.findById(job.getId()).getCurrentStage()).isEqualTo(ServiceStage.DELIVERED);
+        assertThat(serviceJobService.buildTrackingResponse("SRV-2601-103").isPaidAndDelivered()).isTrue();
+
+        // Admin dashboard renders cleanly and still shows SRV-2601-102 in Ready For Delivery approval queue
+        mockMvc.perform(get("/admin/dashboard"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("SRV-2601-102")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Ready For Delivery")));
     }
 }

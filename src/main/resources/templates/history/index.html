@@ -17,23 +17,30 @@
                 </form>
             </div>
             <div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
-                <thead><tr><th>Service ID</th><th>Date</th><th>Vehicle</th><th>Service & Reported Issue</th><th>Inspection / Repair Summary</th><th>Mechanic</th><th>Cost</th><th>Invoice</th></tr></thead>
+                <thead><tr><th>Service ID</th><th>Date</th><th>Vehicle</th><th>Service & Reported Issue</th><th>Inspection / Repair Summary</th><th>Mechanic</th><th>Stage</th><th>Cost</th><th>Payment / Invoice</th></tr></thead>
                 <tbody>
                 <tr th:each="j : ${jobs}">
                     <td class="fw-bold"><a th:href="@{/services/{id}(id=${j.id})}" class="text-decoration-none" th:text="${j.serviceCode}"></a></td>
                     <td class="small" th:text="${j.serviceStartDate}"></td>
                     <td class="small"><strong th:text="${j.vehicle.brand + ' ' + j.vehicle.model}"></strong><br><span class="text-muted" th:text="${j.vehicle.registrationNumber}"></span></td>
                     <td class="small"><strong th:text="${j.serviceCategory.name}"></strong><br><span class="text-muted" th:text="${#strings.abbreviate(j.problemDescription, 60)}"></span></td>
-                    <td class="small" style="max-width:260px;"><span th:text="${j.repairDetails} ?: (${j.inspectionDetails} ?: 'In progress')"></span></td>
+                    <td class="small" style="max-width:240px;"><span th:text="${j.repairDetails} ?: (${j.inspectionDetails} ?: 'In progress')"></span></td>
                     <td class="small" th:text="${j.assignedMechanic != null ? j.assignedMechanic.user.fullName : '-'}"></td>
+                    <td><span class="badge" th:classappend="${j.currentStage.badgeClass == 'warning'} ? 'bg-warning text-dark' : 'bg-' + ${j.currentStage.badgeClass}" th:text="${j.currentStage.displayName}"></span></td>
                     <td class="fw-semibold">₹<span th:text="${#numbers.formatDecimal(j.actualCost,1,'COMMA',2,'POINT')}"></span></td>
                     <td>
-                        <a sec:authorize="!hasRole('MECHANIC')" th:if="${invoiceMap[j.id] != null}" th:href="@{/invoices/{id}(id=${invoiceMap[j.id].id})}" class="badge bg-success text-decoration-none" th:text="${invoiceMap[j.id].invoiceNumber}">INV</a>
-                        <span sec:authorize="hasRole('MECHANIC')" th:if="${invoiceMap[j.id] != null}" class="badge bg-success" th:text="${invoiceMap[j.id].invoiceNumber}">INV</span>
-                        <span th:if="${invoiceMap[j.id] == null}" class="badge bg-light text-muted border">Unbilled</span>
+                        <th:block th:if="${invoiceMap[j.id] != null}">
+                            <a sec:authorize="!hasRole('MECHANIC')" th:href="@{/invoices/{id}(id=${invoiceMap[j.id].id})}" class="badge text-decoration-none" th:classappend="${invoiceMap[j.id].paymentStatus.badgeClass == 'warning'} ? 'bg-warning text-dark' : 'bg-' + ${invoiceMap[j.id].paymentStatus.badgeClass}" th:text="${invoiceMap[j.id].paymentStatus.displayName}">Status</a>
+                            <span sec:authorize="hasRole('MECHANIC')" class="badge" th:classappend="${invoiceMap[j.id].paymentStatus.badgeClass == 'warning'} ? 'bg-warning text-dark' : 'bg-' + ${invoiceMap[j.id].paymentStatus.badgeClass}" th:text="${invoiceMap[j.id].paymentStatus.displayName}">Status</span>
+                            <div class="small text-muted" th:text="${invoiceMap[j.id].invoiceNumber}">INV</div>
+                        </th:block>
+                        <th:block th:if="${invoiceMap[j.id] == null}">
+                            <span class="badge bg-danger">Unpaid</span>
+                            <div class="small text-muted">Unbilled</div>
+                        </th:block>
                     </td>
                 </tr>
-                <tr th:if="${#lists.isEmpty(jobs)}"><td colspan="8" class="empty-state"><i class="fa-solid fa-clock-rotate-left"></i><p class="mb-0">No service history found.</p></td></tr>
+                <tr th:if="${#lists.isEmpty(jobs)}"><td colspan="9" class="empty-state"><i class="fa-solid fa-clock-rotate-left"></i><p class="mb-0">No service history found.</p></td></tr>
                 </tbody>
             </table></div></div>
         </main>

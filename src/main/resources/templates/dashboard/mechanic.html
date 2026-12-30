@@ -25,19 +25,19 @@
                     <div class="col"><div class="kpi-card accent-navy"><div class="d-flex justify-content-between"><div><h6>Total Assigned</h6><div class="kpi-value" th:text="${totalAssigned}">0</div></div><div class="kpi-icon navy"><i class="fa-solid fa-list-check"></i></div></div></div></div>
                     <div class="col"><div class="kpi-card accent-amber"><div class="d-flex justify-content-between"><div><h6>Pending Check-In</h6><div class="kpi-value" th:text="${pendingJobs}">0</div></div><div class="kpi-icon amber"><i class="fa-solid fa-hourglass-start"></i></div></div></div></div>
                     <div class="col"><div class="kpi-card accent-orange"><div class="d-flex justify-content-between"><div><h6>In Progress</h6><div class="kpi-value text-warning" th:text="${inProgressJobs}">0</div></div><div class="kpi-icon orange"><i class="fa-solid fa-screwdriver-wrench"></i></div></div></div></div>
-                    <div class="col"><div class="kpi-card accent-green"><div class="d-flex justify-content-between"><div><h6>Completed</h6><div class="kpi-value text-success" th:text="${completedJobs}">0</div></div><div class="kpi-icon green"><i class="fa-solid fa-circle-check"></i></div></div></div></div>
+                    <div class="col"><div class="kpi-card accent-green"><div class="d-flex justify-content-between"><div><h6>Ready / Completed</h6><div class="kpi-value text-success" th:text="${completedJobs}">0</div><div class="small text-muted" th:if="${awaitingApprovalJobs > 0}" th:text="${awaitingApprovalJobs} + ' awaiting admin'"></div></div><div class="kpi-icon green"><i class="fa-solid fa-circle-check"></i></div></div></div></div>
                 </div>
             </section>
 
             <section class="section-block">
                 <div class="section-header">
-                    <div><h6>Active Queue</h6><h2>My Assigned Service Jobs</h2></div>
+                    <div><h6>Active Queue</h6><h2>My Assigned Service Jobs</h2><p class="small text-muted mb-0">Update completed repairs to <strong>Ready For Delivery</strong> — Admin approves billing &amp; marks vehicles <strong>Paid &amp; Delivered</strong> after payment.</p></div>
                     <a th:href="@{/inventory}" class="btn btn-sm btn-outline-dark"><i class="fa-solid fa-boxes-stacked me-1"></i>Check Parts Stock</a>
                 </div>
                 <div class="card">
                     <div class="table-responsive">
                         <table class="table table-hover mb-0">
-                            <thead><tr><th>Service ID</th><th>Vehicle</th><th>Customer Complaint</th><th>Category</th><th>Stage</th><th>Expected</th><th>Action</th></tr></thead>
+                            <thead><tr><th>Service ID</th><th>Vehicle</th><th>Customer Complaint</th><th>Category</th><th>Stage</th><th>Payment</th><th>Expected</th><th>Action</th></tr></thead>
                             <tbody>
                             <tr th:each="j : ${jobs}">
                                 <td class="fw-bold" th:text="${j.serviceCode}">SRV</td>
@@ -45,13 +45,18 @@
                                 <td class="small" style="max-width:260px;" th:text="${#strings.abbreviate(j.problemDescription, 70)}">Problem</td>
                                 <td th:text="${j.serviceCategory.name}">Cat</td>
                                 <td>
-                                    <span class="badge" th:classappend="'bg-' + ${j.currentStage.badgeClass}" th:text="${j.currentStage.displayName}">Stage</span>
+                                    <span class="badge" th:classappend="${j.currentStage.badgeClass == 'warning'} ? 'bg-warning text-dark' : 'bg-' + ${j.currentStage.badgeClass}" th:text="${j.currentStage.displayName}">Stage</span>
+                                    <div th:if="${j.currentStage.name() == 'READY_FOR_DELIVERY'}" class="small text-muted">Awaiting Admin</div>
                                     <div class="progress mt-1" style="height:5px;width:90px;"><div class="progress-bar bg-warning" th:style="'width:' + ${j.currentStage.progressPercent} + '%'"></div></div>
+                                </td>
+                                <td>
+                                    <span th:if="${jobInvoiceMap[j.id] != null}" class="badge" th:classappend="${jobInvoiceMap[j.id].paymentStatus.badgeClass == 'warning'} ? 'bg-warning text-dark' : 'bg-' + ${jobInvoiceMap[j.id].paymentStatus.badgeClass}" th:text="${jobInvoiceMap[j.id].paymentStatus.displayName}">Unpaid</span>
+                                    <span th:if="${jobInvoiceMap[j.id] == null}" class="badge bg-danger">Unpaid</span>
                                 </td>
                                 <td class="small" th:text="${j.expectedCompletionDate} ?: 'TBD'">Date</td>
                                 <td><a th:href="@{/services/{id}(id=${j.id})}" class="btn btn-sm btn-navy">Open Job</a></td>
                             </tr>
-                            <tr th:if="${#lists.isEmpty(jobs)}"><td colspan="7" class="text-center text-muted py-5">No jobs assigned yet.</td></tr>
+                            <tr th:if="${#lists.isEmpty(jobs)}"><td colspan="8" class="text-center text-muted py-5">No jobs assigned yet.</td></tr>
                             </tbody>
                         </table>
                     </div>

@@ -168,7 +168,7 @@ public class DataInitializer implements CommandLineRunner {
         // 5. Appointments
         LocalDate today = LocalDate.now();
         Appointment apt1 = createAppointment("APT-2601-001", cust1, v1, catPeriodic, mech1, today.minusDays(15), "09:00 AM - 11:00 AM", "25,000 km periodic service and engine oil change.", AppointmentStatus.COMPLETED, "Completed on time.");
-        Appointment apt2 = createAppointment("APT-2601-002", cust2, v3, catBrake, mech1, today.minusDays(6), "11:00 AM - 01:00 PM", "Squeaking sound while braking at highway speeds.", AppointmentStatus.COMPLETED, "Front brake pads replaced.");
+        Appointment apt2 = createAppointment("APT-2601-002", cust2, v3, catBrake, mech1, today.minusDays(6), "11:00 AM - 01:00 PM", "Squeaking sound while braking at highway speeds.", AppointmentStatus.APPROVED, "Front brake pads replaced. Awaiting final payment for delivery.");
         Appointment apt3 = createAppointment("APT-2601-003", cust3, v5, catEngine, mech1, today.minusDays(2), "09:00 AM - 11:00 AM", "Check engine warning light and slight vibration at idle.", AppointmentStatus.APPROVED, "Diagnostic bay assigned.");
         Appointment apt4 = createAppointment("APT-2601-004", cust1, v2, catAc, mech2, today, "02:00 PM - 04:00 PM", "AC cooling dropped noticeably in afternoon traffic.", AppointmentStatus.APPROVED, "AC technician scheduled.");
         Appointment apt5 = createAppointment("APT-2601-005", cust2, v4, catWheel, null, today.plusDays(1), "11:00 AM - 01:00 PM", "Steering pulls slightly to the left.", AppointmentStatus.PENDING, null);
@@ -189,7 +189,7 @@ public class DataInitializer implements CommandLineRunner {
                 "Squeaking sound while braking at highway speeds.",
                 "Front brake pads worn down to 2mm; rotors within spec.",
                 "Replaced ceramic front brake pads, bled brake line, test drove.",
-                new BigDecimal("4400"), new BigDecimal("2200"), ServiceStage.DELIVERED, 15800, today.minusDays(6), today.minusDays(5), today.minusDays(5), mechUser1);
+                new BigDecimal("4400"), new BigDecimal("2200"), ServiceStage.READY_FOR_DELIVERY, 15800, today.minusDays(6), today.minusDays(5), today.minusDays(5), mechUser1);
         attachPart(job2, pBrakePad, 1);
         job2.setActualCost(new BigDecimal("4400"));
         serviceJobRepository.save(job2);
