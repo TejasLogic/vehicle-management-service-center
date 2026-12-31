@@ -145,13 +145,21 @@ src/main/java/com/vehicle/servicecenter
 └── util/            # PDF Generator, CSV Exporter, Reference Code Generator
 ```
 
----
 
-## Screenshots Section
+## Live deployment
 
-Add screenshots of:
-- Login & Registration
-- Admin Dashboard & Analytics
-- Live Vehicle Tracking Timeline
-- Service Job Detail & Spare Parts Issuance
-- GST Tax Invoice & PDF Output
+- **Live website:** https://autocare-pro-cvavebugpa-as.a.run.app
+- **Public tracking demo codes:** `SRV-2601-102`, `SRV-2601-101`, `SRV-2601-104`
+- **Source repository:** https://github.com/TejasLogic/vehicle-management-service-center
+
+> Demo login credentials are intentionally not published in this repository. Use credentials supplied through the project team’s approved channel. Never reuse or expose production passwords in source control.
+
+## Quick start (local development)
+
+Requirements: Java 17+ and Maven 3.9+.
+
+```bash
+mvn spring-boot:run -Dspring-boot.run.profiles=h2
+```
+
+Then open http://localhost:8080. For MySQL, configure `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` as environment variables before starting the application.
